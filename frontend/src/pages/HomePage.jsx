@@ -15,6 +15,7 @@ import WeekChart from '../components/home/WeekChart';
 import MonthSummary from '../components/home/MonthSummary';
 import SetupBanner from '../components/shared/SetupBanner';
 import ScanSuccess from '../components/shared/ScanSuccess';
+import { translate } from '../i18n';
 
 const ScannerModal = lazy(() => import('../components/modals/ScannerModal'));
 const SelfieModal = lazy(() => import('../components/modals/SelfieModal'));
@@ -27,8 +28,9 @@ export default function HomePage() {
   const {
     profile, setStatus, status, config, showFeedback,
     loadRecent, loadWeek, loadMonth, apiCall, tenantFromProfile,
-    cycleTheme, onboarded,
+    cycleTheme, onboarded, language,
   } = useApp();
+  const t = useCallback((key) => translate(language, key), [language]);
 
   const [showScanner, setShowScanner] = useState(false);
   const [showSelfie, setShowSelfie] = useState(false);
@@ -62,18 +64,18 @@ export default function HomePage() {
     try { state = await geoPermissionState(); } catch { state = 'prompt'; }
     if (state === 'denied') return { denied: true };
     if (state === 'prompt') {
-      showFeedback('info', "Pour valider votre pointage, autorisez l'acces a votre position (GPS). La position sert uniquement a confirmer votre presence au bureau.");
+      showFeedback('info', t('allowLocation'));
     }
     try {
       return await getLocationOnce();
     } catch {
       return {};
     }
-  }, [showFeedback]);
+  }, [showFeedback, t]);
 
   const postAttendance = useCallback(async (payload) => {
     setProcessing(true);
-    showFeedback('info', 'Traitement de votre scan...');
+    showFeedback('info', t('processingScan'));
     const finalPayload = { ...payload };
     try {
       if (!payload.mode) {
@@ -92,7 +94,7 @@ export default function HomePage() {
           setShowSelfie(true);
           return;
         }
-        showFeedback('error', res.message || 'Échec du pointage.');
+        showFeedback('error', res.message || t('attendanceFailed'));
         return;
       }
       const prev = status;
@@ -110,15 +112,15 @@ export default function HomePage() {
       setStatus(newStatus);
       loadRecent(); loadWeek(); loadMonth();
       showScanSuccess(res.action, res.time, profile?.name);
-      const loc = res.office ? ' à ' + res.office : '';
+      const loc = res.office ? (language === 'en' ? ' at ' : ' à ') + res.office : '';
       let msg;
       if (res.action === 'Check-in' && res.late) {
-        msg = 'Vous êtes passé à ' + res.time + ': vous êtes en retard.';
+        msg = t('checkInLateMessage').replace('{time}', res.time);
         showFeedback('warn', msg);
-      } else if (res.action === 'Check-in') msg = 'Vous êtes passé' + (loc || '') + ' à ' + res.time + '.';
-      else if (res.action === 'Check-out') msg = 'Vous êtes sorti' + loc + ' à ' + res.time + '.';
-      else if (res.action === 'Break-out') msg = 'Pause démarrée à ' + res.time + '.';
-      else msg = 'On reprend le travail à ' + res.time + '.';
+      } else if (res.action === 'Check-in') msg = t('checkInMessage').replace('{location}', loc).replace('{time}', res.time);
+      else if (res.action === 'Check-out') msg = t('checkOutMessage').replace('{location}', loc).replace('{time}', res.time);
+      else if (res.action === 'Break-out') msg = t('breakStartedMessage').replace('{time}', res.time);
+      else msg = t('workResumedMessage').replace('{time}', res.time);
       if (!(res.action === 'Check-in' && res.late)) showFeedback('success', msg);
     } catch (err) {
       setProcessing(false);
@@ -129,12 +131,12 @@ export default function HomePage() {
         try { const raw = await lsGet(LS_QUEUE); q = raw ? JSON.parse(raw) : []; } catch { q = []; }
         q.push(queueItem);
         await lsSet(LS_QUEUE, JSON.stringify(q.slice(0, 20)));
-        showFeedback('info', 'Hors ligne. Votre pointage sera synchronisé automatiquement.');
+        showFeedback('info', t('offlineQueued'));
       } else {
-        showFeedback('error', 'Impossible de joindre le serveur : ' + err.message);
+        showFeedback('error', t('serverUnavailable') + ' ' + err.message);
       }
     }
-  }, [apiCall, profile, status, setStatus, loadRecent, loadWeek, loadMonth, showFeedback, showScanSuccess, tenantFromProfile, ensureLocation]);
+  }, [apiCall, profile, status, setStatus, loadRecent, loadWeek, loadMonth, showFeedback, showScanSuccess, tenantFromProfile, ensureLocation, t, language]);
 
   const handleScan = useCallback((text) => {
     if (processing) return;
@@ -143,15 +145,15 @@ export default function HomePage() {
 
     if (!text) {
       setProcessing(false);
-      showFeedback('error', 'Aucun QR code détecté.');
+      showFeedback('error', t('noQrDetected'));
       return;
     }
 
     if (navigator.vibrate) try { navigator.vibrate(18); } catch {}
 
     setTimeout(() => {
-      if (!config) { showFeedback('warn', 'Paramètres en cours de chargement.'); setProcessing(false); return; }
-      if (!profile) { showFeedback('warn', 'Définissez vos coordonnées.'); setShowProfile(true); setProcessing(false); return; }
+      if (!config) { showFeedback('warn', t('settingsLoading')); setProcessing(false); return; }
+      if (!profile) { showFeedback('warn', t('setProfileFirst')); setShowProfile(true); setProcessing(false); return; }
 
       const parsed = parseQr(text);
       const tenant = parsed.tenant || tenantFromProfile();
@@ -170,7 +172,7 @@ export default function HomePage() {
       }
       postAttendance(payload);
     }, 200);
-  }, [processing, config, profile, status, showFeedback, postAttendance, tenantFromProfile]);
+  }, [processing, config, profile, status, showFeedback, postAttendance, tenantFromProfile, t]);
 
   const handleSelfieCapture = (dataUrl) => {
     if (pendingPayload && dataUrl) {
@@ -198,7 +200,7 @@ export default function HomePage() {
 
       <div className="action-zone">
         <ScanButton onScan={() => {
-          if (!config) { showFeedback('warn', 'Paramètres en cours de chargement.'); return; }
+          if (!config) { showFeedback('warn', t('settingsLoading')); return; }
           if (!profile) { setShowProfile(true); return; }
           setShowScanner(true);
         }} />

@@ -1,7 +1,7 @@
 {
-  "name": "addredance - Systeme de presence",
+  "name": "addredance - Présence scolaire",
   "short_name": "addredance",
-  "description": "Systeme de pointage et de gestion des presences. Scannez le QR code pour pointer l'entree et la sortie.",
+  "description": "Système de pointage et de gestion des présences scolaires. Scannez le QR code de l'école pour pointer l'entrée et la sortie.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

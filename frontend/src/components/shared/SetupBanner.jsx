@@ -1,11 +1,15 @@
 import { isConfigured } from '../../api';
+import { useApp } from '../../hooks/useApp';
+import { translate } from '../../i18n';
 
 export default function SetupBanner() {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   if (isConfigured()) return null;
 
   return (
     <div className="banner warn">
-      Configuration requise : definissez votre URL Apps Script dans <code>frontend/src/config.js</code> (API_URL), puis deployez le backend. Voir README.md pour les etapes.
+      {t('setupRequired')}
     </div>
   );
 }

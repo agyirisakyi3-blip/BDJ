@@ -1,5 +1,24 @@
 import CONFIG from './config';
 
+const ORG_CODE_STORAGE_KEY = 'att.orgcode.v1';
+
+export function getSavedOrgCode() {
+  try {
+    return (localStorage.getItem(ORG_CODE_STORAGE_KEY) || '').trim().toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+export function saveOrgCode(value) {
+  const code = String(value || '').trim().toLowerCase();
+  try {
+    if (code) localStorage.setItem(ORG_CODE_STORAGE_KEY, code);
+    else localStorage.removeItem(ORG_CODE_STORAGE_KEY);
+  } catch {}
+  return code;
+}
+
 export function isConfigured() {
   const url = CONFIG.API_URL;
   if (/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url) &&

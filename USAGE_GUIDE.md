@@ -5,12 +5,12 @@
 ## Table des matieres
 
 1. [Installation de l'application](#1-installation-de-lapplication)
-2. [Premiere utilisation (Employee)](#2-premiere-utilisation-employee)
+2. [Première utilisation (Enseignant)](#2-première-utilisation-enseignant)
 3. [Pointer l'entree et la sortie](#3-pointer-lentree-et-la-sortie)
 4. [Consulter son historique](#4-consulter-son-historique)
 5. [Connexion admin](#5-connexion-admin)
 6. [Tableau de bord admin](#6-tableau-de-bord-admin)
-7. [Gestion des employes](#7-gestion-des-employes)
+7. [Gestion des enseignants](#7-gestion-des-enseignants)
 8. [Gestion des admins](#8-gestion-des-admins)
 9. [Creation d'un nouvel espace (multi-tenant)](#9-creation-dun-nouvel-espace-multi-tenant)
 10. [Mode hors ligne](#10-mode-hors-ligne)
@@ -36,7 +36,7 @@
 
 ---
 
-## 2. Premiere utilisation (Employee)
+## 2. Première utilisation (Enseignant)
 
 ### Etape 1 : Accepter les conditions
 
@@ -57,7 +57,7 @@ Vous pouvez appuyer sur **Passer** pour ignorer l'assistant.
 2. Saisissez :
    - **Nom** : votre nom complet (obligatoire)
    - **Email** : votre adresse email professionnelle (obligatoire)
-   - **Code espace** : le code de votre entreprise (facultatif — laissez vide si vous etes dans l'espace par defaut)
+   - **Code espace** : le code de votre école (facultatif — laissez vide si vous êtes dans l'espace par défaut)
 3. Appuyez sur **Enregistrer**
 
 > **Important** : Votre profil est stocke sur cet appareil uniquement. Vous ne le definissez qu'une seule fois.
@@ -77,8 +77,8 @@ Vous pouvez appuyer sur **Passer** pour ignorer l'assistant.
 
 | Action | Quand | Resultat |
 |--------|-------|----------|
-| Premier scan | Arrivee au bureau | **Entree** (check-in) — l'application indique « Pointe » |
-| Deuxieme scan | Depart du bureau | **Sortie** (check-out) — l'application indique « Sorti » |
+| Premier scan | Arrivée à l'école | **Entrée** (check-in) — l'application indique « Pointé » |
+| Deuxième scan | Départ de l'école | **Sortie** (check-out) — l'application indique « Sorti » |
 | Scan ulterieur | Re-arrivee | Nouvelle **Entree** |
 
 ### Camera ne fonctionne pas ?
@@ -135,7 +135,7 @@ Sur l'ecran d'accueil, deux cartes s'affichent si vous avez un profil :
 2. Le formulaire de connexion s'affiche
 
 > **Note** : Le bouton **Admin** n'apparaît que si votre email est dans la feuille **Admins**.
-> Les employes ne voient pas le bouton, et l'acces direct via l'URL (`#admin`) est redirige
+> Les enseignants ne voient pas le bouton, et l'accès direct via l'URL (`#admin`) est redirigé
 > vers l'accueil.
 
 ### Connexion par email + OTP (recommande)
@@ -149,7 +149,7 @@ Sur l'ecran d'accueil, deux cartes s'affichent si vous avez un profil :
 
 ### Connexion par PIN + OTP (legacy)
 
-1. Saisissez votre **PIN admin** (code PIN de l'entreprise)
+1. Saisissez votre **PIN admin** (code PIN de l'école)
 2. Appuyez sur **Acceder au tableau de bord**
 3. Un code OTP est envoye a l'adresse email configuree
 4. Saisissez le code et validez
@@ -168,7 +168,7 @@ Une fois connecte, le tableau de bord affiche :
 |------------|-------------|
 | **Entrees aujourd'hui** | Nombre total de check-in aujourd'hui |
 | **Sorties aujourd'hui** | Nombre total de check-out aujourd'hui |
-| **Sur place** | Nombre de personnes actuellement au bureau |
+| **Sur place** | Nombre de personnes actuellement à l'école |
 
 ### Resume du rapport
 
@@ -200,23 +200,28 @@ Appuyez sur **Feuille** pour ouvrir directement la feuille de calcul Google Shee
 
 ---
 
-## 7. Gestion des employes
+## 7. Gestion des enseignants
 
-### Ajouter un employe
+### Ajouter un enseignant
 
-1. Dans le panneau admin, deployez la section **Employes**
+1. Dans le panneau admin, déployez la section **Enseignants**
 2. Saisissez :
-   - **Nom** : nom complet de l'employe
+   - **Nom** : nom complet de l'enseignant
    - **Email** : adresse email professionnelle
-   - **Departement** : (facultatif) service ou departement
+   - **Matricule** : (facultatif) identifiant interne unique
+   - **Matières** : (facultatif) matières enseignées
+   - **Classes** : (facultatif) classes attribuées
+   - **Contrat** : (facultatif) titulaire, vacataire, etc.
+   - **Département** : (facultatif) section ou département
+   - **Fonction** : (facultatif) professeur, censeur, directeur, etc.
 3. Appuyez sur **Ajouter**
 
-### Supprimer un employe
+### Supprimer un enseignant
 
-1. Dans la liste des employes, appuyez sur **Supprimer** a cote de l'employe
+1. Dans la liste des enseignants, appuyez sur **Supprimer** à côté de l'enseignant
 2. Confirmez la suppression
 
-> **Note** : Les employes ajoutes ici sont pre-approuves. Leur nom enregistre remplace ce qu'ils saisissent dans leur profil, pour garder la coherence des donnees.
+> **Note** : Les enseignants ajoutés ici sont pré-approuvés. Leur nom enregistré remplace ce qu'ils saisissent dans leur profil, pour garder la cohérence des données.
 
 ---
 
@@ -241,21 +246,21 @@ Appuyez sur **Feuille** pour ouvrir directement la feuille de calcul Google Shee
 
 ## 9. Creation d'un nouvel espace (multi-tenant)
 
-Si vous etes l'admin plateforme, vous pouvez creer de nouveaux espaces d'entreprise.
+Si vous êtes l'admin plateforme, vous pouvez créer de nouveaux espaces d'école.
 
 ### Creer un espace
 
 1. Dans le panneau admin, deployez la section **Creer un espace**
 2. Saisissez :
    - **Code espace** : identifiant unique (2-24 caracteres, lettres/chiffres/tirets)
-   - **Nom de l'entreprise** : nom affiche dans l'application
+   - **Nom de l'école** : nom affiché dans l'application
 3. Appuyez sur **Creer**
 
 ### Informations generees
 
 Apres la creation, le systeme affiche :
 - **Code PIN admin** : PIN pour se connecter en tant qu'admin de cet espace
-- **Contenu QR du bureau** : code a imprimer sur le QR code du bureau
+- **Contenu QR de l'école** : code à imprimer sur le QR code de l'école
 - **Feuille de calcul** : lien vers la nouvelle feuille Google Sheets
 
 > **Important** : Enregistrez ces informations — le PIN n'est affiche qu'une seule fois.
@@ -264,7 +269,7 @@ Apres la creation, le systeme affiche :
 
 1. Ouvrez l'application React et connectez-vous comme administrateur
 2. Saisissez le code QR genere (format : `code-espace|token-QR`)
-3. Imprimez le QR code et placez-le a l'entree du bureau
+3. Imprimez le QR code et placez-le à l'entrée de l'école
 
 ---
 
@@ -301,7 +306,7 @@ L'application fonctionne meme sans connexion internet.
 
 ### Mon email n'est pas reconnu
 
-- Verifiez que votre email est bien dans la feuille **Employees** ou **Roster** de l'entreprise
+- Vérifiez que votre email est bien dans la feuille **Employees** ou **Roster** de l'école
 - Contactez votre admin pour qu'il vous ajoute
 
 ### Le code OTP n'arrive pas
@@ -324,7 +329,7 @@ L'application fonctionne meme sans connexion internet.
 
 ### Mes donnees sont-elles privees ?
 
-- Vos donnees restent sur cet appareil (profil) et dans la feuille Google Sheets de l'entreprise
+- Vos données restent sur cet appareil (profil) et dans la feuille Google Sheets de l'école
 - Seuls vous (avec votre email) et les admins peuvent consulter vos donnees
 - Aucune donnee n'est partagee avec des tiers
 - Vous pouvez effacer vos donnees a tout moment depuis **Mon historique**

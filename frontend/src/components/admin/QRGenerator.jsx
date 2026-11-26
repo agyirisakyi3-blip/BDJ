@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { useApp } from '../../hooks/useApp';
+import { translate } from '../../i18n';
 
 // Vendored locally so it satisfies the production CSP (`script-src 'self'`).
 const QR_LIB_URL = '/qrcode.min.js';
@@ -27,7 +28,8 @@ function loadQrLib() {
 }
 
 export default function QRGenerator() {
-  const { config } = useApp();
+  const { config, language } = useApp();
+  const t = useCallback((key) => translate(language, key), [language]);
   const [secret, setSecret] = useState('');
   const [tenant, setTenant] = useState(config.DEFAULT_TENANT || '');
   const [error, setError] = useState('');
@@ -39,19 +41,19 @@ export default function QRGenerator() {
   const generate = useCallback(async () => {
     setError('');
     if (!secret.trim()) {
-      setError('Saisissez le token secret.');
+      setError(language === 'en' ? 'Enter the secret token.' : 'Saisissez le token secret.');
       return;
     }
     setLoading(true);
     try {
       await loadQrLib();
     } catch {
-      setError('La bibliotheque QR n\'a pas pu se charger. Verifiez votre connexion.');
+      setError(t('qrLoadError'));
       setLoading(false);
       return;
     }
     if (typeof window.QRCode === 'undefined') {
-      setError('La bibliotheque QR n\'a pas pu se charger.');
+      setError(t('qrLoadError'));
       setLoading(false);
       return;
     }
@@ -70,16 +72,16 @@ export default function QRGenerator() {
       });
       setGenerated(true);
     } catch (err) {
-      setError('Erreur lors de la generation: ' + err.message);
+      setError(t('qrGenerateError') + ' ' + err.message);
     }
     setLoading(false);
-  }, [secret, tenant]);
+  }, [secret, tenant, t, language]);
 
   const download = () => {
     const canvas = qrContainerRef.current?.querySelector('canvas');
     if (!canvas) return;
     const a = document.createElement('a');
-    a.download = 'qr-addredance-' + (tenant.trim() || 'office') + '.png';
+    a.download = 'qr-addredance-' + (tenant.trim() || 'ecole') + '.png';
     a.href = canvas.toDataURL('image/png');
     document.body.appendChild(a);
     a.click();
@@ -97,7 +99,7 @@ export default function QRGenerator() {
       'img{width:300px;height:300px}h2{margin-bottom:8px}p{color:#666;margin-top:4px}</style></head><body>' +
       '<h2>addredance</h2>' +
       '<img src="' + canvas.toDataURL('image/png') + '" />' +
-      '<p>Scannez pour pointer</p>' +
+      '<p>' + t('scanToCheckIn') + '</p>' +
       '</body></html>'
     );
     win.document.close();
@@ -107,26 +109,25 @@ export default function QRGenerator() {
   return (
     <div className="card block">
       <div className="block-head collapsible">
-        <h3>QR Code permanent</h3>
+        <h3>{t('permanentQr')}</h3>
       </div>
       <div className="block-body">
         <p className="hint">
-          Generez un QR code statique a imprimer et afficher a l'entree du bureau.
-          Le token doit correspondre exactement a <code>qrSecret</code> dans la feuille Config.
+          {t('qrDescription')}
         </p>
         <div className="emp-form">
           <label className="range-field">
-            Token secret
+            {t('secretToken')}
             <input
               type="text"
-              placeholder="Collez qrSecret de la feuille Config"
+              placeholder={t('pasteQrSecret')}
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && generate()}
             />
           </label>
           <label className="range-field">
-            Code tenant <span className="opt">(optionnel)</span>
+            {t('schoolCode')} <span className="opt">({t('optional')})</span>
             <input
               type="text"
               placeholder="ex. addredance"
@@ -136,23 +137,23 @@ export default function QRGenerator() {
             />
           </label>
           <button className="ghost-btn range-btn" onClick={generate} disabled={loading}>
-            {loading ? 'Generation...' : 'Generer le QR'}
+            {loading ? t('generating') : t('generateQr')}
           </button>
         </div>
         {error && <p className="feedback error">{error}</p>}
         <div style={generated ? { textAlign: 'center', marginTop: '16px' } : { display: 'none' }}>
           <div ref={qrContainerRef} style={{ display: 'inline-block', padding: '16px', background: '#fff', borderRadius: '16px' }} />
           <p className="hint" style={{ marginTop: '8px' }}>
-            Ce code est permanent. Imprimez-le et placez-le a l'entree du bureau.
+            {t('permanentQrNotice')}
           </p>
           <div className="btn-row" style={{ justifyContent: 'center', marginTop: '12px' }}>
             <button className="ghost-btn" onClick={download}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>Telecharger PNG</span>
+              <span>{t('downloadPng')}</span>
             </button>
             <button className="ghost-btn" onClick={print}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-              <span>Imprimer</span>
+              <span>{t('print')}</span>
             </button>
           </div>
         </div>

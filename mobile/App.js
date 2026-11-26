@@ -170,6 +170,7 @@ function AppContent() {
 }
 
 function Login({ onLogin }) {
+  const [tenant, setTenant] = useState('');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [requested, setRequested] = useState(false);
@@ -180,7 +181,7 @@ function Login({ onLogin }) {
     if (!email.trim()) return setError('Enter your work email.');
     setBusy(true); setError('');
     try {
-      const result = await api({ action: 'user_login', email: email.trim() });
+      const result = await api({ action: 'user_login', email: email.trim(), tenant: tenant || undefined }, tenant);
       if (!result.ok) throw new Error(result.message || 'Could not send a code.');
       setRequested(true);
     } catch (err) { setError(err.message); }
@@ -191,7 +192,7 @@ function Login({ onLogin }) {
     if (otp.length !== 6) return setError('Enter the 6-digit verification code.');
     setBusy(true); setError('');
     try {
-      const result = await api({ action: 'user_login', email: email.trim(), otp });
+      const result = await api({ action: 'user_login', email: email.trim(), otp, tenant: tenant || undefined }, tenant);
       if (!result.ok) throw new Error(result.message || 'Invalid verification code.');
       await onLogin(result.user, result.sessionToken);
     } catch (err) { setError(err.message); }
@@ -205,6 +206,13 @@ function Login({ onLogin }) {
       <Text style={styles.kicker}>ATTENDANCE, MADE SIMPLE</Text>
       <Text style={styles.title}>Welcome to addredance</Text>
       <Text style={styles.subtitle}>Sign in to record your workday and keep your attendance history close.</Text>
+      <Field
+        label="Organization code"
+        value={tenant}
+        onChangeText={(value) => setTenant(value.replace(/[^a-z0-9-]/gi, '').slice(0, 24).toLowerCase())}
+        placeholder="e.g. acme"
+        autoCapitalize="none"
+      />
       {!requested ? (
         <>
           <Field label="Work email" value={email} onChangeText={setEmail} placeholder="you@company.com" keyboardType="email-address" />

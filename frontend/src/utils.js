@@ -25,15 +25,19 @@ export function parseQr(text) {
 const FMT_MONTHS = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
 const FMT_DAYS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 
-export function fmtDateLabel(d) {
+export function fmtDateLabel(d, language = 'fr') {
+  if (language === 'en') {
+    return d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+  }
   return FMT_DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + FMT_MONTHS[d.getMonth()] + ' ' + d.getFullYear();
 }
 
 const DAY_ABBR = ['Di','Lu','Ma','Me','Je','Ve','Sa'];
 
-export function dayLabel(dateStr) {
+export function dayLabel(dateStr, language = 'fr') {
   const p = dateStr.split('-');
   const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  if (language === 'en') return ['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()];
   return DAY_ABBR[d.getDay()];
 }
 

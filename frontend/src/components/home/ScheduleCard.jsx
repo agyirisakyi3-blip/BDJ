@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, memo } from 'react';
 import { useApp } from '../../hooks/useApp';
 import { timeToMinutes } from '../../utils';
+import { translate } from '../../i18n';
 
 function fmtClock(hhmm) {
   const m = timeToMinutes(hhmm);
@@ -29,7 +30,8 @@ function fmtDur(min) {
 }
 
 export default memo(function ScheduleCard() {
-  const { shift, status } = useApp();
+  const { shift, status, language } = useApp();
+  const t = (key) => translate(language, key);
   const [now, setNow] = useState(() => Date.now());
   const intervalRef = useRef(null);
 
@@ -70,27 +72,27 @@ export default memo(function ScheduleCard() {
   return (
     <div className="card schedule-card">
       <div className="schedule-head">
-        <span className="schedule-title">Mon planning</span>
+        <span className="schedule-title">{t('mySchedule')}</span>
         {overtime !== null && (
-          <span className={'ot-chip' + (active ? ' on' : '')} title="Heures au-delà du créneau prévu">
+          <span className={'ot-chip' + (active ? ' on' : '')} title={t('extraHours')}>
             <span className="ot-dot" aria-hidden="true"></span>
-            {active ? 'Heures sup. ' + fmtDur(overtime) : 'En heures sup?'}
+            {active ? t('overtimeBadge') + ' ' + fmtDur(overtime) : (language === 'en' ? 'Overtime?' : 'En heures sup ?')}
           </span>
         )}
       </div>
       <div className="schedule-row">
         <div className="schedule-box">
-          <span className="schedule-box-label">Entrée</span>
+          <span className="schedule-box-label">{t('scheduledStart')}</span>
           <span className="schedule-box-val">{fmtClock(shift.start)}</span>
         </div>
         <svg className="schedule-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         <div className="schedule-box">
-          <span className="schedule-box-label">Sortie</span>
+          <span className="schedule-box-label">{t('scheduledEnd')}</span>
           <span className="schedule-box-val">{fmtClock(shift.end)}</span>
         </div>
         {sched > 0 && (
           <div className="schedule-box">
-            <span className="schedule-box-label">Durée</span>
+            <span className="schedule-box-label">{t('scheduleDuration')}</span>
             <span className="schedule-box-val">{fmtDur(sched)}</span>
           </div>
         )}

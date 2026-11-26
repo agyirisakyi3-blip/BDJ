@@ -1,27 +1,28 @@
 import { useState } from 'react';
 import { useApp } from '../../hooks/useApp';
 import ProfileModal from './ProfileModal';
-
-const STEPS = [
-  { title: 'Bienvenue', text: "Cette application enregistre vos pointages au bureau grâce au code QR à l'entrée. Aucun téléchargement nécessaire - ouvrez-la depuis votre navigateur ou installez-la.", btn: 'Suivant' },
-  { title: 'Vos coordonnées', text: "Commencez par définir votre nom et email. Vous ne le faites qu'une seule fois - les données sont stockées sur cet appareil.", btn: 'Ouvrir le profil' },
-  { title: 'Scanner pour pointer', text: "Pointez votre caméra vers le code QR à l'entrée du bureau. C'est tout - vous êtes pointé !", btn: 'Commencer' },
-];
+import { translate } from '../../i18n';
 
 export default function OnboardingModal({ isOpen, onClose }) {
-  const { setOnboarded } = useApp();
+  const { setOnboarded, language } = useApp();
+  const t = (key) => translate(language, key);
+  const steps = [
+    { title: t('welcomeTitle'), text: t('welcomeText'), btn: t('next') },
+    { title: t('profileStepTitle'), text: t('profileStepText'), btn: t('openProfile') },
+    { title: t('scanStepTitle'), text: t('scanStepText'), btn: t('getStarted') },
+  ];
   const [step, setStep] = useState(0);
   const [showProfile, setShowProfile] = useState(false);
 
   if (!isOpen) return null;
-  const s = STEPS[step];
+  const s = steps[step];
 
   const handleNext = () => {
-    if (s.btn === 'Ouvrir le profil') {
+    if (step === 1) {
       setShowProfile(true);
       return;
     }
-    if (step + 1 >= STEPS.length) {
+    if (step + 1 >= steps.length) {
       setOnboarded();
       onClose();
       return;
@@ -33,7 +34,7 @@ export default function OnboardingModal({ isOpen, onClose }) {
 
   return (
     <>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Bienvenue">
+      <div className="modal" role="dialog" aria-modal="true" aria-label={t('welcomeTitle')}>
         <div className="modal-card card">
           <div className="modal-head">
             <span className="brand-mark sm" aria-hidden="true">
@@ -42,12 +43,12 @@ export default function OnboardingModal({ isOpen, onClose }) {
             <div><h3>{s.title}</h3><p className="muted">{s.text}</p></div>
           </div>
           <div className="ob-steps" aria-hidden="true">
-            {STEPS.map((_, i) => (
+            {steps.map((_, i) => (
               <span key={i} className={'ob-dot' + (i === step ? ' on' : '')}></span>
             ))}
           </div>
           <button className="primary-btn" type="button" onClick={handleNext}>{s.btn}</button>
-          <button className="ghost-btn" type="button" onClick={handleDismiss}>Passer</button>
+          <button className="ghost-btn" type="button" onClick={handleDismiss}>{t('skip')}</button>
         </div>
       </div>
       <ProfileModal isOpen={showProfile} onClose={() => { setShowProfile(false); setStep(2); }} />

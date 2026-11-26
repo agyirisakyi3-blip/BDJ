@@ -1,19 +1,21 @@
 # Attendance App (QR + Geolocation + Google Sheets)
 
-A mobile-friendly web app (PWA) for office attendance check-in / check-out:
+A mobile-friendly web app (PWA) for school attendance check-in / check-out:
 
-- Employees scan the office QR code and must be physically inside the office geo-fence.
+- Teachers scan the school QR code and must be physically inside the school geo-fence.
 - Attendance rows are written to a Google Sheet via a Google Apps Script web app.
 - Admin view shows live status (on site now), a per-person hours-worked report for any date range, CSV export, and a link to the sheet.
-- Employees can view their own monthly history (days present, hours, late arrivals).
+- Teachers can view their own monthly history (days present, hours, late arrivals).
 - Every rejected attempt is logged to an Audit sheet; a daily email digest can be enabled.
-- Multi-office: give each location its own QR token + geo-fence.
+- Multi-site: give each school/campus its own QR token + geo-fence.
 
 The app also includes: a first-run walkthrough, a recent-activity list and last-7-days hours chart on the home screen, live distance-from-office while checked in, an offline check-in queue that auto-syncs, an installable PWA with a service-worker-cached app shell (opens offline), vibration + shake feedback on scans, a camera-failure retry card, a check-in success overlay, a "not checked in today" roster view for admins, collapsible admin cards, loading skeletons, and a light/dark/auto theme toggle.
 
+The interface includes an English/French selector on the public, employee, and admin sign-in screens. The selected language is saved locally and also applies to the employee home, profile, attendance history, and primary admin dashboard controls.
+
 ## What's new
 
-- **QR code management** - administrators generate and print office QR codes from the React admin
+- **QR code management** - administrators generate and print school QR codes from the React admin
   dashboard (**QR & acces**).
 - **Break tracking** - Check-out is now a small state machine: `Check-in -> Break-out -> Break-in -> Check-out`.
   Scanning while on break resumes work; dedicated buttons let staff pause/resume without the QR.
@@ -21,7 +23,7 @@ The app also includes: a first-run walkthrough, a recent-activity list and last-
 - **Selfie at check-in (optional)** - set `selfieMode` in Config to `off` (default), `optional`
   or `required`. When required, checking in without a camera selfie is refused; photos are stored
   in a Drive folder next to your sheet and linked from the Attendance row.
-- **Per-person shifts & late rules** - each employee can have their own shift start/end; lateness
+- **Per-person shifts & late rules** - each teacher can have their own shift start/end; lateness
   falls back per person instead of one office-wide `lateAfter`.
 - **Leave & holidays** - admins manage leave requests and public holidays from the dashboard;
   people on approved leave are excluded from "absent" lists and marked **En conge**, holidays
@@ -57,10 +59,10 @@ The app also includes: a first-run walkthrough, a recent-activity list and last-
    This creates the `Attendance`, `Config`, `Roster`, `Offices` and `Audit` sheets with default values.
 5. Back in the spreadsheet, open the **Config** tab and fill in:
    - `appName` - shown in the app
-   - `officeName` - shown as the office location (default `Head Office`)
-   - `officeLat` / `officeLng` - your office coordinates. Get them by right-clicking your office on Google Maps.
+   - `officeName` - shown as the school/campus location (default `Mon ecole`)
+   - `officeLat` / `officeLng` - your school coordinates. Get them by right-clicking your school on Google Maps.
    - `radiusMeters` - allowed distance from that point (e.g. `150`)
-   - `qrSecret` - the token the office QR must contain. Generate a random string; it is the gate, keep it private.
+   - `qrSecret` - the token the school QR must contain. Generate a random string; it is the gate, keep it private.
    - `adminPin` - PIN for the admin view.
    - `adminEmail` - where the daily digest is sent (leave empty to disable).
    - `rosterMode` - who may check in: `open` (anyone), `domain` (any email under `rosterDomain`), or `roster` (emails listed in the **Roster** sheet).
@@ -71,26 +73,29 @@ The app also includes: a first-run walkthrough, a recent-activity list and last-
    - `pinLockoutMs` - admin PIN lockout duration (default `900000` = 15 min).
    - `writeQuotaPerEmail` - max attendance writes per email per hour (default `60`, protects against scripted flooding).
    - `writeQuotaTenant` - max attendance writes per tenant per hour (default `600`).
-    - `coordReuseBlock` - reject a check-in whose exact coordinates were already reported by a different person that day (`true`/`false`).
-    - `maxAccuracyM` - maximum allowed GPS fix error in metres (default `200`, blocks weak/spoofed fixes).
-    - `maxMoveKmh` - maximum implied travel speed between your check-ins (default `300` km/h).
-    - `retentionDays` - how many days of Attendance rows to keep (default `0` = keep everything; >0 enables purging).
-    - `backupRetentionDays` - how many days of daily Drive backups to keep (default `30`).
-    - `lateAfter` - time (HH:MM) after which a check-in counts as late, e.g. `09:00` (leave empty to disable). Per-person shifts override this.
-    - `selfieMode` - `off`, `optional` or `required`; requires a camera selfie on Check-in when `required`.
-    - `reminderCheckInAfter` / `reminderCheckOutAfter` - minutes after shift start / end for local reminders (client-side, opt-in in Profile).
+   - `coordReuseBlock` - reject a check-in whose exact coordinates were already reported by a different person that day (`true`/`false`).
+   - `maxAccuracyM` - maximum allowed GPS fix error in metres (default `200`, blocks weak/spoofed fixes).
+   - `maxMoveKmh` - maximum implied travel speed between your check-ins (default `300` km/h).
+   - `retentionDays` - how many days of Attendance rows to keep (default `0` = keep everything; >0 enables purging).
+   - `backupRetentionDays` - how many days of daily Drive backups to keep (default `30`).
+   - `lateAfter` - time (HH:MM) after which a check-in counts as late, e.g. `09:00` (leave empty to disable). Per-person shifts override this.
+   - `selfieMode` - `off`, `optional` or `required`; requires a camera selfie on Check-in when `required`.
+   - `reminderCheckInAfter` / `reminderCheckOutAfter` - minutes after shift start / end for local reminders (client-side, opt-in in Profile).
 
    The **Roster** sheet (created automatically) holds one allowed email per row, used when `rosterMode` is `roster`.
 
-### Adding employees (optional)
+### Adding teachers (optional)
 
-For pre-approved staff with consistent names and departments:
+For pre-approved teachers with consistent names, subjects and classes:
 
 1. In the app, open **Admin** and log in with the PIN.
-2. Under **Employees**, add each person's name, email and department.
-3. They are stored in the **Employees** sheet (`Name`, `Email`, `Department`, `Created`).
-4. On check-in, an employee's stored name (if present) overrides whatever they typed in their profile, so the Attendance records stay clean.
+2. Under **Enseignants**, add each teacher's name, email and, optionally, staff ID, subjects, classes, contract, department and function.
+3. They are stored in the **Employees** sheet (`Name`, `Email`, `Department`, `Created`, `ShiftStart`, `ShiftEnd`, `Role`, `Phone`, `BirthDate`, `Photo`, `Code`, `StaffID`, `Subjects`, `Classes`, `Contract`).
+4. On check-in, a teacher's stored name (if present) overrides whatever they typed in their profile, so the Attendance records stay clean.
 5. When `rosterMode` is `roster`, an email is allowed if it is in the **Roster** sheet **or** the **Employees** sheet.
+
+Bulk import accepts `Nom,Email,Departement,Debut,Fin,Matricule,Matieres,Classes,Contrat`;
+the last four columns are optional and existing 5-column files keep working.
 
 You can also add rows directly in the **Employees** tab of the spreadsheet — the app reads them on the next check-in.
 
@@ -127,11 +132,11 @@ Open `frontend/src/config.js` and replace `YOUR_SCRIPT_ID` in `API_URL` with you
 API_URL: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxx/exec'
 ```
 
-### 4. Print the office QR
+### 4. Print the school QR
 
 1. Open the React app and sign in as an administrator.
 2. Open **QR & acces**, paste the same `qrSecret` from the Config sheet, and generate the code.
-3. Download or print the PNG and post it at the office entrance.
+3. Download or print the PNG and post it at the school entrance.
 
 ### 5. Host the app
 
@@ -144,13 +149,25 @@ Camera and geolocation **require HTTPS**. Any static host works:
 - Test the production build locally with `npm run build && npm --prefix frontend run preview`
   (localhost is treated as secure). `npm test` runs unit + E2E.
 
+### Create additional organizations
+
+After the backend is deployed and the frontend has its API URL configured, open **Create an
+organization** from the sign-in screen. Enter the organization name, a unique code (2-24 lowercase
+letters, digits or hyphens), and the administrator email. The backend creates a separate
+spreadsheet for that organization and emails the administrator setup credentials. Share the
+organization code with staff; it is required on employee and administrator sign-in. Each tenant
+keeps its own roster, attendance records, settings, and QR codes.
+
+Tenant creation is limited to 10 organizations per hour. This Apps Script/Sheets implementation
+is intended for small teams and has not been load-tested for large multi-organization deployments.
+
 ## Security & privacy
 
 - **QR tokens never leave the server** - the public `config` endpoint used to return each
   office's QR token plus coordinates, which let anyone forge a check-in for any email. Tokens
   are now server-side only: the server alone validates the token and the geofence, and the app
   only receives office *names* and locations for display. Keep the Config/Offices sheets private.
-- **Admin entry point is hidden from employees** - the app asks the server (`admin_check`)
+- **Admin entry point is hidden from teachers** - the app asks the server (`admin_check`)
   whether the signed-in profile email is in the Admins sheet; if not, the Admin button is
   hidden and navigating to `#admin` redirects home with a notice. This only hides the door:
   real enforcement stays server-side (Admins sheet + PIN + one-time code + audited sessions).
@@ -200,7 +217,7 @@ Camera and geolocation **require HTTPS**. Any static host works:
 - **GPS anti-spoofing** - the server rejects fixes weaker than `maxAccuracyM` (default 200 m)
   and any check-in that implies a physically impossible travel speed between two of your
   check-ins (`maxMoveKmh`, default 300 km/h), logging `ACCURACY_LOW` / `IMPLAUSIBLE`.
-- **Data-subject rights** - in **My history**, employees can download all of their own
+- **Data-subject rights** - in **My history**, teachers can download all of their own
   attendance as CSV (**Download my data**) or permanently erase all of it from the sheet
   (**Erase my data**), both logged (`DATA_ERASED`). Administrators can enforce a retention
   window with `retentionDays` (0 = off) and enable **Enable auto-purge** from the menu
@@ -212,12 +229,12 @@ Camera and geolocation **require HTTPS**. Any static host works:
 ## How it works
 
 1. Employee opens the app, sets name + email once (stored on their device).
-2. They tap **Scan QR**, the phone camera reads the office QR.
-3. The app gets a high-accuracy GPS fix and computes distance to the office coordinates.
+2. They tap **Scan QR**, the phone camera reads the school QR.
+3. The app gets a high-accuracy GPS fix and computes distance to the school coordinates.
 4. Outside the radius -> check-in is blocked. Inside -> the request is sent to Apps Script.
 5. Apps Script validates the QR token again, re-computes the distance server-side, then toggles
    Check-in / Check-out for that person's email for today and appends a row to the Attendance sheet.
-6. **My history** (home screen) shows the employee their own attendance for the current month.
+6. **My history** (home screen) shows the teacher their own attendance for the current month.
 7. **Admin** (PIN + emailed one-time code) shows live status plus a per-person hours-worked
    report for any date range, with total hours, days present, late arrivals and missing
    check-outs; CSV export downloads the report.
@@ -255,7 +272,7 @@ Camera and geolocation **require HTTPS**. Any static host works:
   (the sheet copy is only a migration fallback) and are never exposed to the app UI
   (only the web app and the printed QR know them).
 - Cross-midnight shifts are counted as two days (open day + next-day check-out); fine for standard office hours.
-- **Offline mode** - the service worker precaches the app shell, every build asset, icons and QR libraries, so the app opens and scans offline from the first visit; queued check-ins flush when you reconnect. Admin reports and employee history always need the backend.
+- **Offline mode** - the service worker precaches the app shell, every build asset, icons and QR libraries, so the app opens and scans offline from the first visit; queued check-ins flush when you reconnect. Admin reports and teacher history always need the backend.
 - Browser geolocation can be spoofed; the accuracy cap, travel-speed check and coord-reuse
   check make that much harder, but this remains a reasonable-enough guard for a small office.
 - Apps Script "Anyone" web apps are rate-limited; fine for a small team.
@@ -266,8 +283,8 @@ Camera and geolocation **require HTTPS**. Any static host works:
 
 Enforcement lives in the Apps Script backend (client checks are cosmetic):
 
-1. **QR secret gate** - the scanned token must match `qrSecret`. Anyone who doesn't have the office QR is rejected.
-2. **Geo-fence** - distance to the office is recomputed server-side; requests outside the radius are rejected.
+1. **QR secret gate** - the scanned token must match `qrSecret`. Anyone who doesn't have the school QR is rejected.
+2. **Geo-fence** - distance to the school is recomputed server-side; requests outside the radius are rejected.
 3. **Roster whitelist** - in `domain`/`roster` mode only allowed emails can check in.
 4. **Request freshness** - every request carries a timestamp; anything older than `replayMaxAgeMs` is rejected, so captured requests can't be replayed.
 5. **Rapid-scan guard** - one person can't scan twice within `minScanIntervalSec`.

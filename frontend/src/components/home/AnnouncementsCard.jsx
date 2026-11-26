@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../../hooks/useApp';
+import { translate } from '../../i18n';
 
 export default function AnnouncementsCard() {
-  const { profile, apiCall } = useApp();
+  const { profile, apiCall, language } = useApp();
+  const t = (key) => translate(language, key);
   const [list, setList] = useState([]);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function AnnouncementsCard() {
   return (
     <section className="card block" id="announcements-card">
       <div className="block-head collapsible">
-        <h3>Annonces</h3>
+        <h3>{t('announcements')}</h3>
         <span className="pill">{list.length}</span>
       </div>
       <div className="block-body ann-body">
@@ -30,7 +32,7 @@ export default function AnnouncementsCard() {
           <div className="ann-pinned-block">
             {pinned.map((an, i) => (
               <article key={i} className="ann-item ann-pinned">
-                <span className="ann-pin">Épinglé</span>
+                <span className="ann-pin">{t('announcementsPinned')}</span>
                 {an.title && <h4>{an.title}</h4>}
                 {an.body && <p>{an.body}</p>}
                 {an.postedOn && <span className="ann-meta">{an.postedOn}</span>}

@@ -1,0 +1,73 @@
+{
+  "planHash": "b4fa208a1a5dea4f4ca447176d932e7017d7b1ce92088cd8cc86ccbda7dd2567",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-11-12T13:13:21.3595783Z",
+  "retryCount": 2,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E attendance-app@1.0.0 test\r\n\u003E npm run build \u0026\u0026 node tests/unit.mjs \u0026\u0026 node tests/run.js\r\n\r\n\r\n\u003E attendance-app@1.0.0 build\r\n\u003E npm --prefix frontend run build\r\n\r\n\r\n\u003E frontend@0.0.0 build\r\n\u003E vite build \u0026\u0026 node scripts/build-sw.mjs\r\n\r\n\u001B[36mvite v8.3.5 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u2713 79 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\ndist/index.html                               1.97 kB \u2502 gzip:  0.75 kB\r\ndist/assets/index-DrntvYYz.css               79.43 kB \u2502 gzip: 16.01 kB\r\ndist/assets/rolldown-runtime-WkwZ5CU-.js      0.59 kB \u2502 gzip:  0.36 kB\r\ndist/assets/ConfirmModal-SpQCdwJK.js          1.44 kB \u2502 gzip:  0.68 kB\r\ndist/assets/media-IWjeQj6g.js                 1.54 kB \u2502 gzip:  0.66 kB\r\ndist/assets/OnboardingModal-CDEv9cHT.js       2.09 kB \u2502 gzip:  1.04 kB\r\ndist/assets/SelfieModal-DTglrrAG.js           2.82 kB \u2502 gzip:  1.26 kB\r\ndist/assets/HelpModal-DXIY4dhE.js             3.10 kB \u2502 gzip:  1.16 kB\r\ndist/assets/ScannerModal-CjyegMwU.js          4.60 kB \u2502 gzip:  1.83 kB\r\ndist/assets/AdminLogin-CgUs3FbD.js            4.78 kB \u2502 gzip:  1.92 kB\r\ndist/assets/HistoryModal-iPgjiFJZ.js          6.41 kB \u2502 gzip:  2.47 kB\r\ndist/assets/EmployeeDetailPage-C2iqO_c0.js    6.62 kB \u2502 gzip:  2.35 kB\r\ndist/assets/ProfileModal-B4xm4Gac.js          8.51 kB \u2502 gzip:  2.97 kB\r\ndist/assets/index-AjhRSTqO.js                62.93 kB \u2502 gzip: 18.37 kB\r\ndist/assets/AdminPage-BAqF_2ZN.js           141.45 kB \u2502 gzip: 31.64 kB\r\ndist/assets/vendor-react-BLoaP0wq.js        226.48 kB \u2502 gzip: 72.40 kB\r\n\r\n\u001B[32m\u2713 built in 1.46s\u001B[39m\r\n\r\n\u2728 [vite-plugin-compression]:algorithm=gzip - compressed file successfully: \r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/ConfirmModal-SpQCdwJK.js.gz         1.41kb / gzip: 0.67kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/AdminLogin-CgUs3FbD.js.gz           4.67kb / gzip: 1.88kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/EmployeeDetailPage-C2iqO_c0.js.gz   6.47kb / gzip: 2.29kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/HelpModal-DXIY4dhE.js.gz            3.03kb / gzip: 1.13kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/HistoryModal-iPgjiFJZ.js.gz         6.26kb / gzip: 2.41kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/media-IWjeQj6g.js.gz                1.50kb / gzip: 0.64kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/OnboardingModal-CDEv9cHT.js.gz      2.04kb / gzip: 1.02kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/ProfileModal-B4xm4Gac.js.gz         8.32kb / gzip: 2.89kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/SelfieModal-DTglrrAG.js.gz          2.76kb / gzip: 1.24kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/index.html.gz                              1.93kb / gzip: 0.73kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/index-DrntvYYz.css.gz               77.57kb / gzip: 15.48kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/index-AjhRSTqO.js.gz                61.46kb / gzip: 17.80kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/sw.js.gz                                   3.46kb / gzip: 1.33kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/qrcode.min.js.gz                           19.55kb / gzip: 6.96kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/ScannerModal-CjyegMwU.js.gz         4.50kb / gzip: 1.79kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/AdminPage-BAqF_2ZN.js.gz            138.14kb / gzip: 30.63kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/jsQR.min.js.gz                             127.53kb / gzip: 45.60kb\r\ndist/C:/Users/BDJ CONSULTING/Desktop/Atendance App/frontend/assets/vendor-react-BLoaP0wq.js.gz         221.18kb / gzip: 69.79kb\r\n\r\n\r\n\r\n\u2728 [vite-plugin-compression]:algorithm=brotliCompress - compressed file successfully: \r\n\r\n\r\n[sw] precached 15 assets, cache addredance-9680e13b624\n\u2026[truncated]",
+        "durationMs": 48262,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "frontend-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E attendance-app@1.0.0 lint\r\n\u003E npm --prefix frontend run lint\r\n\r\n\r\n\u003E frontend@0.0.0 lint\r\n\u003E oxlint\r\n\r\n",
+        "durationMs": 2775
+      }
+    ],
+    "executions": [
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Users\\BDJ CONSULTING\\Desktop\\Atendance App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "frontend-lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "C:\\Users\\BDJ CONSULTING\\Desktop\\Atendance App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

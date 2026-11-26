@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AppProvider } from './contexts/AppContext';
 import { useApp } from './hooks/useApp';
 import HomePage from './pages/HomePage';
+import LandingPage from './pages/LandingPage';
 import SignupPage from './pages/SignupPage';
 import EmployeeLogin from './components/EmployeeLogin';
 import BottomNav from './components/layout/BottomNav';
@@ -55,10 +56,12 @@ function AppContent() {
       <>
         <BackgroundDecor />
         <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<EmployeeLogin />} />
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/employe/:email" element={<EmployeeDetailPage />} />
-          <Route path="*" element={<EmployeeLogin />} />
+          <Route path="*" element={<LandingPage />} />
         </Routes>
       </>
     );

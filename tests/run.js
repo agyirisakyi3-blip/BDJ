@@ -108,16 +108,41 @@ async function run(browser) {
     check('Consent banner dismissed', !after.includes('Cette application stocke'), '');
   });
 
-  // 3. Home shows employee login
-  await withPage(browser, 'Employee login', async (page) => {
+  // 3. Public landing page is served at /
+  await withPage(browser, 'Landing page', async (page) => {
     await page.goto(BASE + '#/', { waitUntil: 'networkidle2' });
+    await acceptConsent(page);
+    await sleep(1000);
+    const text = await bodyText(page);
+    check('Landing page renders at /', /présences scolaires|Le suivi des présences/i.test(text), text.slice(0, 80));
+    const links = await page.$$eval('a', (els) => els.map((a) => a.getAttribute('href')));
+    const hasSignup = links.some((h) => h && h.includes('/signup'));
+    const hasLogin = links.some((h) => h && h.includes('/login'));
+    check('Landing page links to signup and login', hasSignup && hasLogin, links.join(', '));
+    await page.click('a[href*="/login"]');
+    await sleep(700);
+    const loginText = await bodyText(page);
+    check('Landing login link opens the login page', /Connectez-vous/.test(loginText), loginText.slice(0, 80));
+  });
+
+  // 4. Login page shows the employee sign-in form
+  await withPage(browser, 'Employee login', async (page) => {
+    await page.goto(BASE + '#/login', { waitUntil: 'networkidle2' });
     await acceptConsent(page);
     await sleep(1200);
     const text = await bodyText(page);
     const inputs = await page.$$eval('input', (els) => els.map((e) => e.placeholder || e.type));
     const hasBtn = await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.innerText.includes('Se connecter')));
-    check('Home shows employee login', text.includes('Connectez-vous') && text.includes('CODE PERSONNEL'));
-    check('Login form has email + code inputs', inputs.length >= 2);
+    check('Login page shows employee login', text.includes('Connectez-vous') && text.includes('CODE PERSONNEL'), text.slice(0, 80));
+    check('Login form asks for organization code', /code organisation/i.test(text) && await page.$('input[aria-label="Code organisation"]') !== null);
+    check('Login form has email + code inputs', inputs.length >= 2, inputs.join(', '));
+    if (await page.$('input[aria-label="Code organisation"]')) {
+      await page.type('input[aria-label="Code organisation"]', 'acme');
+      const savedOrgCode = await page.evaluate(() => localStorage.getItem('att.orgcode.v1'));
+      check('Organization code is remembered for login', savedOrgCode === 'acme', savedOrgCode || '');
+    } else {
+      check('Organization code is remembered for login', false, 'organization code input missing');
+    }
     check('Login submit button present', hasBtn);
   });
 
@@ -127,9 +152,9 @@ async function run(browser) {
     await acceptConsent(page);
     await sleep(1200);
     const text = await bodyText(page);
-    check('Signup page renders', text.includes('Creer une organisation') || text.includes('Creer mon organisation'));
+    check('Signup page renders', /créer une organisation/i.test(text) && /code organisation/i.test(text));
     await page.evaluate(() => {
-      const b = [...document.querySelectorAll('button')].find((x) => x.innerText.includes('Creer mon organisation'));
+      const b = [...document.querySelectorAll('button')].find((x) => x.innerText.includes('Créer mon organisation'));
       if (b) b.click();
     });
     await sleep(1000);
@@ -145,7 +170,7 @@ async function run(browser) {
     const text = await bodyText(page);
     const inputs = await page.$$eval('input', (els) => els.map((e) => e.placeholder || e.type).join(', '));
     check('Admin page shows admin login', /admin|PIN/i.test(text));
-    check('Admin form has email + PIN inputs', /vous@entreprise/.test(inputs) && /PIN/.test(inputs) || /text/i.test(inputs), inputs);
+    check('Admin form has organization, email + PIN inputs', /ex\. acme/.test(inputs) && /vous@organisation/.test(inputs) && /PIN/.test(inputs), inputs);
   });
 
   // 6. Navigation between hash routes works
@@ -159,7 +184,7 @@ async function run(browser) {
     await page.goto(BASE + '#/admin', { waitUntil: 'networkidle2' });
     await sleep(1000);
     const adminText = await bodyText(page);
-    check('Navigates to signup', signupText.includes('Creer une organisation') || signupText.includes('Creer mon organisation'));
+    check('Navigates to signup', signupText.includes('Créer une organisation') || signupText.includes('Créer mon organisation'));
     check('Navigates to admin', /admin/i.test(adminText));
   });
 
@@ -185,10 +210,10 @@ async function run(browser) {
     check('QR library served from own origin', res.status === 200 && res.hasQrCode, JSON.stringify(res));
   });
 
-  // 8. Mobile viewport (360px): app renders with no horizontal overflow
+  // 8. Mobile viewport (360px): login page renders with no horizontal overflow
   await withPage(browser, 'Mobile 360', async (page) => {
     await page.setViewport({ width: 360, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-    await page.goto(BASE + '#/', { waitUntil: 'networkidle2' });
+    await page.goto(BASE + '#/login', { waitUntil: 'networkidle2' });
     await acceptConsent(page);
     await sleep(1200);
     const m = await page.evaluate(() => ({
@@ -200,8 +225,22 @@ async function run(browser) {
     }));
     const renders = m.rootChildren > 0 && m.hasLogin;
     const fits = m.scrollWidth <= m.innerWidth + 1 && m.bodyScroll <= m.innerWidth + 1;
-    check('Mobile 360px: app renders', renders, JSON.stringify(m));
+    check('Mobile 360px: login page renders', renders, JSON.stringify(m));
     check('Mobile 360px: no horizontal overflow', fits, `scrollWidth=${m.scrollWidth} body=${m.bodyScroll} innerWidth=${m.innerWidth}`);
+  });
+
+  // 8b. Landing page fits on a small phone
+  await withPage(browser, 'Landing mobile 360', async (page) => {
+    await page.setViewport({ width: 360, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    await page.goto(BASE + '#/', { waitUntil: 'networkidle2' });
+    await acceptConsent(page);
+    await sleep(1000);
+    const m = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      rootChildren: document.getElementById('root').children.length,
+    }));
+    check('Landing page fits at 360px', m.rootChildren > 0 && m.scrollWidth <= m.innerWidth + 1, JSON.stringify(m));
   });
 
   // 9. Small viewport (320px): signup and admin pages render without overflow
@@ -253,7 +292,7 @@ async function run(browser) {
       const root = document.getElementById('root');
       return { html: root ? root.innerText.replace(/\s+/g, ' ').trim() : '', children: root ? root.children.length : -1 };
     }).catch(() => ({ html: '', children: -1 }));
-    const offlineOk = offline.children > 0 && /Connectez-vous|Accepter/.test(offline.html);
+    const offlineOk = offline.children > 0 && /Connectez-vous|Accepter|Connexion équipe|addredance/i.test(offline.html);
     check('First-visit offline cold start renders the app shell', offlineOk, offline.html.slice(0, 90));
     await page.setOfflineMode(false);
 

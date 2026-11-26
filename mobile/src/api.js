@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 export const API_URL =
   (process.env.EXPO_PUBLIC_API_URL || '').trim() ||
-  'https://script.google.com/macros/s/AKfycbzo9vVXXha0KA-qu9Bt4OVl0YdJUJRX6blG6qfQtyU8qHJKdE5LlNMErWsIJGmQJHyH_Q/exec';
+  'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
 
 const AUTH_KEY = 'addredance.auth.v1';
 const PROFILE_KEY = 'addredance.profile.v1';

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useEncryptedStorage, lsGet, lsSet } from '../hooks/useEncryptedStorage';
 import CONFIG from '../config';
-import { api, isConfigured } from '../api';
+import { api, getSavedOrgCode, isConfigured } from '../api';
 import { todayStr } from '../utils';
 import AppContext from './AppContextObject';
 
@@ -12,6 +12,7 @@ const LS_ONBOARDED = 'att.onboarded.v1';
 const LS_THEME = 'att.theme.v1';
 const LS_CONSENT = 'att.consent.v1';
 const LS_AUTH = 'att.auth.v1';
+const LS_LANGUAGE = 'att.language.v1';
 
 export function AppProvider({ children }) {
   const [profile, setProfileRaw, profileLoaded] = useEncryptedStorage(LS_PROFILE, null);
@@ -26,6 +27,9 @@ export function AppProvider({ children }) {
   });
   const [themeMode, setThemeModeRaw] = useState(() => {
     try { const t = localStorage.getItem(LS_THEME); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; }
+  });
+  const [language, setLanguageRaw] = useState(() => {
+    try { const l = localStorage.getItem(LS_LANGUAGE); return l === 'en' ? 'en' : 'fr'; } catch { return 'fr'; }
   });
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminToken, setAdminToken] = useState('');
@@ -47,8 +51,9 @@ export function AppProvider({ children }) {
 
   const tenantFromProfile = useCallback(() => {
     const t = profile && profile.tenant ? String(profile.tenant).trim() : '';
-    return t || String(CONFIG.DEFAULT_TENANT || '').trim();
-  }, [profile]);
+    const savedOrgCode = getSavedOrgCode();
+    return (auth && t) || savedOrgCode || t || String(CONFIG.DEFAULT_TENANT || '').trim();
+  }, [profile, auth]);
 
   const apiCall = useCallback((body) => {
     return api(body, tenantFromProfile());
@@ -141,6 +146,20 @@ export function AppProvider({ children }) {
     });
   }, []);
 
+  const setLanguage = useCallback((lang) => {
+    const next = lang === 'en' ? 'en' : 'fr';
+    setLanguageRaw(next);
+    try { localStorage.setItem(LS_LANGUAGE, next); } catch {}
+  }, []);
+
+  const cycleLanguage = useCallback(() => {
+    setLanguage(language === 'fr' ? 'en' : 'fr');
+  }, [language, setLanguage]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('lang', language);
+  }, [language]);
+
   // Load config on mount
   useEffect(() => {
     if (!profileLoaded || !isConfigured()) return;
@@ -162,7 +181,9 @@ export function AppProvider({ children }) {
       let q;
       try { const raw = await lsGet(LS_QUEUE); q = raw ? JSON.parse(raw) : []; } catch { q = []; }
       if (!q.length) return;
-      showFeedback('info', 'Synchronisation de ' + q.length + ' pointage' + (q.length > 1 ? 's' : '') + '...');
+      showFeedback('info', language === 'en'
+        ? `Syncing ${q.length} attendance record${q.length === 1 ? '' : 's'}...`
+        : 'Synchronisation de ' + q.length + ' pointage' + (q.length > 1 ? 's' : '') + '...');
       const remaining = [];
       let synced = 0;
       let lastRes = null;
@@ -176,7 +197,9 @@ export function AppProvider({ children }) {
       }
       await lsSet(LS_QUEUE, JSON.stringify(remaining.slice(0, 20)));
       if (remaining.length) {
-        showFeedback('warn', remaining.length + ' pointage' + (remaining.length > 1 ? 's' : '') + ' en attente de synchronisation.');
+        showFeedback('warn', language === 'en'
+          ? `${remaining.length} attendance record${remaining.length === 1 ? '' : 's'} waiting to sync.`
+          : remaining.length + ' pointage' + (remaining.length > 1 ? 's' : '') + ' en attente de synchronisation.');
       } else if (synced > 0) {
         if (lastRes && lastRes.ok) {
           const newStatus = {
@@ -188,12 +211,14 @@ export function AppProvider({ children }) {
           };
           setStatus(newStatus);
         }
-        showFeedback('success', synced + ' pointage' + (synced > 1 ? 's' : '') + ' hors ligne synchronise' + (synced > 1 ? 's' : '') + '.');
+        showFeedback('success', language === 'en'
+          ? `${synced} offline attendance record${synced === 1 ? '' : 's'} synced.`
+          : synced + ' pointage' + (synced > 1 ? 's' : '') + ' hors ligne synchronisé' + (synced > 1 ? 's' : '') + '.');
       }
     };
     window.addEventListener('online', flush);
     return () => window.removeEventListener('online', flush);
-  }, [setStatus, showFeedback, tenantFromProfile]);
+  }, [setStatus, showFeedback, tenantFromProfile, language]);
 
   // Load recent
   const loadRecent = useCallback(() => {
@@ -268,6 +293,7 @@ export function AppProvider({ children }) {
     consent, setConsent,
     onboarded, setOnboarded,
     themeMode, cycleTheme,
+    language, setLanguage, cycleLanguage,
     isAdmin,
     adminToken, setAdminToken,
     adminEmail, setAdminEmail,
@@ -285,6 +311,7 @@ export function AppProvider({ children }) {
     privacyNoticeShown,
   }), [
     profile, profileLoaded, status, statusLoaded, config, consent, onboarded, themeMode,
+    language, setLanguage, cycleLanguage,
     isAdmin, adminToken, adminEmail, feedback, recent, recentLoading, week, weekLoading,
     shift, monthSummary, employees, admins, leaves, holidays, adminData, privacyNoticeShown,
     auth, authLoaded, login, logout,

@@ -9,7 +9,7 @@ const STEPS = [
   {
     view: 'dashboard', selector: '.kpi-grid .kpi:nth-child(1)',
     title: 'Les KPIs',
-    body: <>Ce nombre indique l'<b>effectif total</b> (le nombre de personnes dans l'organisation). Les trois autres cartes affichent « Sur place », « Entrees » et « Sorties » du jour.</>,
+    body: <>Ce nombre indique l'<b>effectif total</b> (le nombre de personnes dans l'ecole). Les trois autres cartes affichent « Sur place », « Entrees » et « Sorties » du jour.</>,
   },
   {
     view: 'dashboard', selector: '.charts-row .chart-card:first-child',
@@ -19,7 +19,7 @@ const STEPS = [
   {
     view: 'effectif', selector: '.people-table',
     title: 'L' + '\u2019' + 'effectif',
-    body: <>Liste complete du personnel. Recherchez un nom, triez en cliquant sur les en-tetes, ou cliquez sur une ligne pour ouvrir la fiche detaillee de l'employe.</>,
+    body: <>Liste complete du personnel. Recherchez un nom, triez en cliquant sur les en-tetes, ou cliquez sur une ligne pour ouvrir la fiche detaillee de l'enseignant.</>,
   },
   {
     view: 'rapport', selector: '.table-wrap',
@@ -29,12 +29,12 @@ const STEPS = [
   {
     view: 'paie', selector: '.kpi-grid .kpi:nth-child(1)',
     title: 'La synthese paie',
-    body: <>Agregation des heures <b>netes</b> (entree − sortie − pause) par salarie. C'est la reference pour le calcul de la paie sur la periode.</>,
+    body: <>Agregation des heures <b>netes</b> (entree − sortie − pause) par enseignant. C'est la reference pour le calcul de la paie sur la periode.</>,
   },
   {
     view: 'assiduite', selector: '.table-wrap',
     title: 'Assiduite & series',
-    body: <>Regularite de chaque employe : pourcentage de presence, serie actuelle de jours consecutifs et record sur la periode. Les barres colorees indiquent le niveau.</>,
+    body: <>Regularite de chaque enseignant : pourcentage de presence, serie actuelle de jours consecutifs et record sur la periode. Les barres colorees indiquent le niveau.</>,
   },
   {
     view: 'alertes', selector: '.card.block',
@@ -44,17 +44,17 @@ const STEPS = [
   {
     view: 'gestion', selector: '.collapsible',
     title: 'Gestion du personnel',
-    body: <>Ajoutez, modifiez ou supprimez les employes, importez en masse via CSV, gerez les admins, les conges et les jours feries.</>,
+    body: <>Ajoutez, modifiez ou supprimez les enseignants, importez en masse via CSV, gerez les admins, les conges et les jours feries.</>,
   },
   {
     view: 'qr', selector: '.collapsible',
     title: 'QR & acces',
-    body: <>Generez le QR permanent de l'entree (avec le qrSecret de la Config) et ouvrez l'ecran d'entree rotatif pour la tablette du bureau.</>,
+    body: <>Generez le QR permanent de l'entree (avec le qrSecret de la Config) et ouvrez l'ecran d'entree rotatif pour la tablette de l'ecole.</>,
   },
   {
     view: 'annonces', selector: '.collapsible',
     title: 'Annonces',
-    body: <>Publiez des messages (jours feries, changements d'horaire, reunions) que vos employes verront sur leur ecran d'accueil.</>,
+    body: <>Publiez des messages (jours feries, changements d'horaire, reunions) que vos enseignants verront sur leur ecran d'accueil.</>,
   },
   {
     view: 'aide', selector: '.help-search',

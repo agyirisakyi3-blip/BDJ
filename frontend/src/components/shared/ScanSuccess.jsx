@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useApp } from '../../hooks/useApp';
 
 export default function ScanSuccess({ show, action, time, name }) {
+  const { language } = useApp();
   const [visible, setVisible] = useState(false);
   const [fade, setFade] = useState(false);
   const [prevShow, setPrevShow] = useState(show);
@@ -22,10 +24,10 @@ export default function ScanSuccess({ show, action, time, name }) {
 
   const first = String(name || '').trim().split(/\s+/)[0] || '';
   let title;
-  if (action === 'Check-in') title = first ? 'Bon retour, ' + first + '!' : 'Pointe';
-  else if (action === 'Check-out') title = first ? 'Au revoir, ' + first + '!' : 'Sorti';
-  else if (action === 'Break-out') title = 'Bonne pause !';
-  else title = 'On reprend !';
+  if (action === 'Check-in') title = language === 'en' ? (first ? 'Welcome back, ' + first + '!' : 'Checked in') : (first ? 'Bon retour, ' + first + '!' : 'Pointé');
+  else if (action === 'Check-out') title = language === 'en' ? (first ? 'Goodbye, ' + first + '!' : 'Checked out') : (first ? 'Au revoir, ' + first + '!' : 'Sorti');
+  else if (action === 'Break-out') title = language === 'en' ? 'Enjoy your break!' : 'Bonne pause !';
+  else title = language === 'en' ? 'Back to work!' : 'On reprend !';
 
   return (
     <div className={'scan-success' + (fade ? ' fade' : '')} role="status" aria-live="assertive">

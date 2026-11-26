@@ -14,6 +14,7 @@ import AdminHelp from './AdminHelp';
 import AdminTour from './AdminTour';
 import ConfirmModal from './ConfirmModal';
 import { compressImage, printReportPDF } from '../../utils';
+import { translate } from '../../i18n';
 
 const PEOPLE_STATUS = {
   onsite: { label: 'Sur place', cls: 'in' },
@@ -73,18 +74,18 @@ const ATT_SORT_KEYS = {
 };
 
 const VIEW_TITLES = {
-  dashboard: 'Tableau de bord',
-  effectif: 'Effectif',
-  annuaire: 'Annuaire (bios)',
-  rapport: 'Rapport',
-  paie: 'Paie (synthese)',
-  departements: 'Departements (analytique)',
-  assiduite: 'Assiduite & series',
-  alertes: 'Alertes & anomalies',
-  gestion: 'Gestion',
-  qr: 'QR & acces',
-  annonces: 'Annonces',
-  aide: 'Centre d\u0027aide',
+  dashboard: 'dashboard',
+  effectif: 'workforce',
+  annuaire: 'directory',
+  rapport: 'report',
+  paie: 'payroll',
+  departements: 'departmentAnalytics',
+  assiduite: 'attendance',
+  alertes: 'alertsAnomalies',
+  gestion: 'management',
+  qr: 'qrAccess',
+  annonces: 'announcements',
+  aide: 'help',
 };
 
 const ANOMALY_MIN_HOURS = 2;      // days under this number of net hours
@@ -158,7 +159,15 @@ function CollapsibleCard({ title, count, children, defaultCollapsed = false }) {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const { showFeedback, apiCall, setAdminToken: contextSetToken, setAdminEmail: contextSetEmail, cycleTheme, themeMode } = useApp();
+  const { showFeedback, apiCall, setAdminToken: contextSetToken, setAdminEmail: contextSetEmail, cycleTheme, themeMode, language } = useApp();
+  const t = (key) => translate(language, key);
+  const statusTranslationKeys = {
+    onsite: 'attendanceStatusOnsite',
+    break: 'attendanceStatusBreak',
+    leave: 'attendanceStatusLeave',
+    out: 'attendanceStatusOut',
+    absent: 'attendanceStatusAbsent',
+  };
   const [token, setToken] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminData, setAdminData] = useState(null);
@@ -510,9 +519,9 @@ export default function AdminDashboard() {
             <span className="brand-mark brand-logo" aria-hidden="true">
               <img src="/icons/icon-192.png" alt="Logo addredance" />
             </span>
-            <div className="brand-text"><h1>Admin</h1><p className="muted">Resume du jour</p></div>
+            <div className="brand-text"><h1>{t('adminTitle')}</h1><p className="muted">{t('todaySummary')}</p></div>
           </div>
-          <button className="icon-btn" type="button" onClick={() => navigate('/')}>Retour</button>
+          <button className="icon-btn" type="button" onClick={() => navigate('/')}>{t('back')}</button>
         </header>
         <AdminLogin onLogin={handleLogin} />
       </div>
@@ -523,7 +532,7 @@ export default function AdminDashboard() {
     try {
       const res = await apiCall({ action: 'employee_add', token, ...data });
       if (!res.ok) throw new Error(res.message);
-      showFeedback('success', 'Employe "' + res.employee.name + '" enregistre.');
+      showFeedback('success', 'Enseignant "' + res.employee.name + '" enregistré.');
       loadSubData();
     } catch (err) { showFeedback('error', err.message); }
   };
@@ -538,7 +547,7 @@ export default function AdminDashboard() {
   };
 
   const handleEmployeeDelete = async (email) => {
-    if (!(await requestConfirm({ title: 'Supprimer cet employe', message: 'Supprimer ' + email + ' ? Cette action est irreversible.', confirmLabel: 'Supprimer', danger: true }))) return;
+    if (!(await requestConfirm({ title: 'Supprimer cet enseignant', message: 'Supprimer ' + email + ' ? Cette action est irréversible.', confirmLabel: 'Supprimer', danger: true }))) return;
     try {
       const res = await apiCall({ action: 'employee_delete', token, email });
       if (!res.ok) throw new Error(res.message);
@@ -558,7 +567,7 @@ export default function AdminDashboard() {
   };
 
   const handleSendCodes = async () => {
-    if (!(await requestConfirm({ title: 'Envoyer les codes', message: 'Envoyer le code personnel a chaque membre du personnel par email ? Seuls les membres avec un code configur\u00e9 dans la feuille Employees seront contactes.', confirmLabel: 'Envoyer' }))) return;
+    if (!(await requestConfirm({ title: 'Envoyer les codes', message: 'Envoyer le code personnel à chaque enseignant par email ? Seuls les enseignants avec un code configuré dans la liste seront contactés.', confirmLabel: 'Envoyer' }))) return;
     try {
       const res = await apiCall({ action: 'send_codes', token, adminEmail });
       if (!res.ok) throw new Error(res.message);
@@ -582,7 +591,7 @@ export default function AdminDashboard() {
       showFeedback('success', added + ' ajoute' + (added > 1 ? 's' : '') + ', ' + updated + ' mis a jour' + (failed ? ', ' + failed + ' en erreur' : '') + '.');
       loadSubData();
     } else {
-      showFeedback('error', 'Aucun employe ajoute' + (failed ? ' (' + failed + ' erreur' + (failed > 1 ? 's' : '') + ').' : '.'));
+      showFeedback('error', 'Aucun enseignant ajouté' + (failed ? ' (' + failed + ' erreur' + (failed > 1 ? 's' : '') + ').' : '.'));
     }
   };
 
@@ -660,7 +669,7 @@ export default function AdminDashboard() {
   };
 
   const handleAnnouncementDelete = async (announcement) => {
-    if (!(await requestConfirm({ title: 'Supprimer l\'annonce', message: 'Supprimer cette annonce ? Elle disparaitra aussi pour les employes.', confirmLabel: 'Supprimer', danger: true }))) return;
+    if (!(await requestConfirm({ title: 'Supprimer l\'annonce', message: 'Supprimer cette annonce ? Elle disparaîtra aussi pour les enseignants.', confirmLabel: 'Supprimer', danger: true }))) return;
     try {
       const res = await apiCall({ action: 'announcement_delete', token, title: announcement.title, body: announcement.body, postedOn: announcement.postedOn, adminEmail });
       if (!res.ok) throw new Error(res.message);
@@ -716,7 +725,7 @@ export default function AdminDashboard() {
   };
 
   const downloadDeptCsv = () => {
-    const head = ['Departement', 'Employes (pointe)', 'Total heures', 'Moyenne/jour', 'Pause (min)', 'Retards', 'Sorties manquantes'];
+    const head = ['Département', 'Enseignants (pointés)', 'Total heures', 'Moyenne/jour', 'Pause (min)', 'Retards', 'Sorties manquantes'];
     const lines = [head.join(',')];
     depts.forEach((r) => {
       const row = [r.name, r.employees, r.hours, r.avgHours, r.breakMin, r.late, r.missing];
@@ -757,7 +766,7 @@ export default function AdminDashboard() {
   };
 
   const printDeptPdf = () => {
-    const columns = ['Departement', 'Employes', 'Total heures', 'Moyenne/jour', 'Pause (min)', 'Retards', 'Sorties manquantes'];
+    const columns = ['Département', 'Enseignants', 'Total heures', 'Moyenne/jour', 'Pause (min)', 'Retards', 'Sorties manquantes'];
     const rows = depts.map((r) => [r.name, r.employees, fmtHours(r.hours), fmtHours(r.avgHours), Math.round(r.breakMin), r.late, r.missing]);
     printReportPDF('Analytique par departement', period, columns, rows);
   };
@@ -804,37 +813,37 @@ export default function AdminDashboard() {
         <div className="card block dash-toolbar">
           <div className="block-body">
             <div className="dash-toolbar-head">
-              <button className="sidebar-toggle" type="button" onClick={() => setSidebarOpen(true)} aria-label="Ouvrir le menu">
+              <button className="sidebar-toggle" type="button" onClick={() => setSidebarOpen(true)} aria-label={t('openMenu')}>
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
               </button>
               <span className="kpi-icon lg kpi-violet" aria-hidden="true">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
               </span>
-              <div><h3>{VIEW_TITLES[activeView] || 'Tableau de bord'}</h3><p className="hint">Periode : {dateFrom} \u2192 {dateTo}</p></div>
+              <div><h3>{t(VIEW_TITLES[activeView] || 'dashboard')}</h3><p className="hint">{t('period')}: {dateFrom} \u2192 {dateTo}</p></div>
             </div>
             {activeQuickRange === 'today' && (
-              <label className="live-toggle" title="Actualisation automatique toutes les 30s">
+              <label className="live-toggle" title={t('autoRefresh')}>
                 <input type="checkbox" checked={liveRefresh} onChange={(e) => setLiveRefresh(e.target.checked)} />
                 <span className="live-dot" aria-hidden="true"></span>
-                En direct
+                {t('live')}
               </label>
             )}
             <div className="quick-ranges">
               {['today','7d','30d','month'].map((r) => (
                 <button key={r} className={'qr-chip' + (activeQuickRange === r ? ' active' : '')} onClick={() => handleQuickRange(r)}>
-                  {r === 'today' ? "Aujourd'hui" : r === '7d' ? '7 jours' : r === '30d' ? '30 jours' : 'Ce mois'}
+                  {r === 'today' ? t('today') : r === '7d' ? t('last7Days') : r === '30d' ? t('last30Days') : t('thisMonthShort')}
                 </button>
               ))}
             </div>
             <div className="range-row">
-              <label className="range-field"><span>Du</span>
+              <label className="range-field"><span>{t('from')}</span>
                 <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
               </label>
-              <label className="range-field"><span>Au</span>
+              <label className="range-field"><span>{t('to')}</span>
                 <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
               </label>
               <button className="primary-btn range-btn" onClick={() => loadDashboard(dateFrom, dateTo)}>
-                {loading ? 'Chargement...' : 'Charger'}
+                {loading ? t('loading') : t('load')}
               </button>
             </div>
           </div>
@@ -847,19 +856,19 @@ export default function AdminDashboard() {
               <div className="kpi-grid">
                 <div className="kpi">
                   <span className="kpi-icon kpi-violet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-                  <b><AnimatedNumber value={allPeople.length} /></b><span>Effectif</span>
+                  <b><AnimatedNumber value={allPeople.length} /></b><span>{t('headcount')}</span>
                 </div>
                 <div className="kpi">
                   <span className="kpi-icon kpi-emerald"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></span>
-                  <b><AnimatedNumber value={live.onSite || 0} /></b><span>Sur place</span>
+                  <b><AnimatedNumber value={live.onSite || 0} /></b><span>{t('onSite')}</span>
                 </div>
                 <div className="kpi">
                   <span className="kpi-icon kpi-blue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
-                  <b><AnimatedNumber value={live.checkedInToday || 0} /></b><span>Entrees aujourd'hui</span>
+                  <b><AnimatedNumber value={live.checkedInToday || 0} /></b><span>{t('entriesToday')}</span>
                 </div>
                 <div className="kpi">
                   <span className="kpi-icon kpi-amber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
-                  <b><AnimatedNumber value={live.checkedOutToday || 0} /></b><span>Sorties aujourd'hui</span>
+                  <b><AnimatedNumber value={live.checkedOutToday || 0} /></b><span>{t('exitsToday')}</span>
                 </div>
               </div>
             </Reveal>
@@ -869,7 +878,7 @@ export default function AdminDashboard() {
               <div className="charts-row">
                 <div className="card block chart-card">
                   <div className="block-head">
-                    <h3>Heures par jour</h3>
+                    <h3>{t('hoursPerDay')}</h3>
                     <span className="pill">{totalShownHours ? Math.round(totalShownHours * 10) / 10 : 0} h</span>
                   </div>
                   <div className="block-body">
@@ -878,8 +887,8 @@ export default function AdminDashboard() {
                 </div>
                 <div className="card block chart-card donut-card">
                   <div className="block-head">
-                    <h3>Presence aujourd'hui</h3>
-                    <span className="pill">{donutTotal} personnel</span>
+                    <h3>{t('presenceToday')}</h3>
+                    <span className="pill">{donutTotal} {t('people')}</span>
                   </div>
                   <div className="block-body">
                     <PresenceDonut data={statusBuckets} total={donutTotal} />
@@ -891,12 +900,12 @@ export default function AdminDashboard() {
             {/* Period Summary */}
             <Reveal delay={40}>
               <div>
-                <p className="stat-caption">Periode selectionnee</p>
+                <p className="stat-caption">{t('selectedPeriod')}</p>
                 <div className="report-summary stat-row">
-                  <div className="stat stat-in"><b>{fmtHours(summary.totalHours)}</b><span>Total heures</span></div>
-                  <div className="stat stat-on"><b><AnimatedNumber value={summary.daysPresent} /></b><span>Jours presents</span></div>
-                  <div className="stat stat-out"><b><AnimatedNumber value={summary.lateCount} /></b><span>Retards</span></div>
-                  <div className="stat stat-in"><b><AnimatedNumber value={summary.missingOut} /></b><span>Pas de sortie</span></div>
+                  <div className="stat stat-in"><b>{fmtHours(summary.totalHours)}</b><span>{t('totalHours')}</span></div>
+                  <div className="stat stat-on"><b><AnimatedNumber value={summary.daysPresent} /></b><span>{t('daysPresent')}</span></div>
+                  <div className="stat stat-out"><b><AnimatedNumber value={summary.lateCount} /></b><span>{t('lateCount')}</span></div>
+                  <div className="stat stat-in"><b><AnimatedNumber value={summary.missingOut} /></b><span>{t('noCheckOuts')}</span></div>
                 </div>
               </div>
             </Reveal>
@@ -905,26 +914,26 @@ export default function AdminDashboard() {
             <Reveal delay={60}>
               <div className="card block">
                 <div className="block-head collapsible">
-                  <h3>Present maintenant</h3>
-                  <span className="pill">{live.onSite || 0} sur place</span>
+                  <h3>{t('presentNow')}</h3>
+                  <span className="pill">{live.onSite || 0} {t('onSiteCount')}</span>
                 </div>
               <div className="block-body">
                 <div className="chips">
                   {(!live.onSiteNames || live.onSiteNames.length === 0) ? (
-                    <span className="empty">{live.isHolidayToday ? 'Jour ferie : ' + (live.holidayToday || '') + '. Personne n\'est attendu.' : 'Personne n\'est sur place actuellement.'}</span>
+                    <span className="empty">{live.isHolidayToday ? t('holidayNoOneExpected') + ': ' + (live.holidayToday || '') : t('noOneOnSite')}</span>
                   ) : live.onSiteNames.map((n) => (
                     <span key={n} className={'chip' + (onBreakSet[n] ? ' chip-pause' : '')}>{onBreakSet[n] ? n + ' \u00b7 pause' : n}</span>
                   ))}
                 </div>
                 <div className="absent-block">
-                  <div className="block-head"><h3>Pas encore pointe</h3><span className="pill">{(live.absent || []).length} non pointe{(live.absent || []).length > 1 ? 's' : ''}</span></div>
+                  <div className="block-head"><h3>{t('notCheckedYet')}</h3><span className="pill">{(live.absent || []).length} {t('notCheckedCount')}</span></div>
                   <div className="chips">
                     {live.isWeekendToday ? (
-                      <span className="empty">Week-end : personne n'est attendu aujourd'hui (samedi/dimanche non ouvres).</span>
+                      <span className="empty">{t('weekendClosed')}</span>
                     ) : live.isHolidayToday ? (
-                      <span className="empty">Jour ferie : personne n'est attendu aujourd'hui ({live.holidayToday || ''}).</span>
+                      <span className="empty">{t('holidayNoOneExpected')} ({live.holidayToday || ''}).</span>
                     ) : (live.absent || []).length === 0 ? (
-                      <span className="empty">Tout le personnel a deja pointe aujourd'hui.</span>
+                      <span className="empty">{t('everyoneCheckedIn')}</span>
                     ) : (live.absent || []).map((p) => (
                       <span key={p.email} className="chip absent" title={p.email}>{p.name ? p.name + ' \u00b7 ' + p.email : p.email}</span>
                     ))}
@@ -942,32 +951,32 @@ export default function AdminDashboard() {
             <Reveal delay={40}>
               <div className="card block">
                 <div className="block-head collapsible">
-                  <h3>Effectif complet</h3>
-                  <span className="pill">{filteredPeople.length === allPeople.length ? allPeople.length + (allPeople.length > 1 ? ' personnes' : ' personne') : filteredPeople.length + ' / ' + allPeople.length}</span>
+                  <h3>{t('fullWorkforce')}</h3>
+                  <span className="pill">{filteredPeople.length === allPeople.length ? allPeople.length + ' ' + (allPeople.length === 1 ? t('personCount') : t('peopleCount')) : filteredPeople.length + ' / ' + allPeople.length}</span>
                 </div>
               <div className="block-body">
                 <div className="table-tools">
                   <div className="search-wrap">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="search" placeholder="Rechercher nom, email, departement..." value={peopleQuery} onChange={(e) => setPeopleQuery(e.target.value)} />
+                    <input type="search" placeholder={t('searchNameEmailDepartment')} value={peopleQuery} onChange={(e) => setPeopleQuery(e.target.value)} />
                   </div>
                 </div>
                 <div className="table-wrap people-table">
                   <table>
                     <thead>
                       <tr>
-                        {[{key:'name',label:'Nom'},{key:'daysPresent',label:'Jours'},{key:'totalHours',label:'Heures'},{key:'avgHours',label:'Moy./jour'},{key:'lateCount',label:'Retards'},{key:'statusToday',label:"Aujourd'hui"}].map((col) => (
+                        {[{key:'name',label:t('name')},{key:'daysPresent',label:t('days')},{key:'totalHours',label:t('hours')},{key:'avgHours',label:t('averagePerDay')},{key:'lateCount',label:t('lateCount')},{key:'statusToday',label:t('today')}].map((col) => (
                           <th key={col.key} className="sortable" onClick={() => setPeopleSort((s) => s.key === col.key ? { key: col.key, dir: -s.dir } : { key: col.key, dir: 1 })}>{col.label}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {filteredPeople.length === 0 ? (
-                        <tr><td className="empty" colSpan={6}>{allPeople.length === 0 ? 'Aucun membre d\'effectif configure.' : 'Aucun resultat pour cette recherche.'}</td></tr>
+                        <tr><td className="empty" colSpan={6}>{allPeople.length === 0 ? t('noStaffConfigured') : t('noSearchResults')}</td></tr>
                       ) : filteredPeople.map((p) => {
                         const st = PEOPLE_STATUS[p.statusToday];
                         return (
-                          <tr key={p.email} className="clickable-row" title={'Voir le detail de ' + p.email}
+                          <tr key={p.email} className="clickable-row" title={t('viewPersonDetails') + ' ' + p.email}
                               onClick={() => navigate('/admin/employe/' + encodeURIComponent(p.email))}>
                             <td>
                               <div className="person-cell">
@@ -980,7 +989,7 @@ export default function AdminDashboard() {
                             <td>{fmtHours(p.totalHours)}</td>
                             <td>{fmtHours(p.avgHours)}</td>
                             <td>{p.lateCount || 0}</td>
-                            <td>{st ? <span className={'tag ' + st.cls}>{st.label}</span> : '\u2014'}</td>
+                            <td>{st ? <span className={'tag ' + st.cls}>{t(statusTranslationKeys[p.statusToday] || 'status')}</span> : '\u2014'}</td>
                           </tr>
                         );
                       })}
@@ -989,7 +998,7 @@ export default function AdminDashboard() {
                 </div>
                 <button className="ghost-btn sm" onClick={downloadPeopleCsv}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>Exporter l'effectif (CSV)</span>
+                  <span>{t('exportWorkforce')}</span>
                 </button>
                 </div>
               </div>
@@ -1001,7 +1010,7 @@ export default function AdminDashboard() {
           <Reveal delay={40}>
             {employees.length > 0
               ? <BiosSection employees={employees} onBioUpdate={handleBioUpdate} />
-              : <div className="card block"><div className="block-body"><p className="empty">Aucune fiche. Ajoutez d'abord des employes dans « Gestion ».</p></div></div>}
+              : <div className="card block"><div className="block-body"><p className="empty">{t('noProfilesAddInManagement')}</p></div></div>}
           </Reveal>
         )}
 
@@ -1011,32 +1020,32 @@ export default function AdminDashboard() {
             <Reveal delay={40}>
               <div className="card block">
                 <div className="block-head collapsible">
-                  <h3>Rapport</h3>
+                  <h3>{t('report')}</h3>
                 <span className="pill">{filteredReport.length === pairs.length ? pairs.length + ' entree' + (pairs.length > 1 ? 's' : '') : filteredReport.length + ' / ' + pairs.length}</span>
               </div>
               <div className="block-body">
                 <div className="table-tools">
                   <div className="search-wrap">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="search" placeholder="Rechercher un nom..." value={reportQuery} onChange={(e) => setReportQuery(e.target.value)} />
+                    <input type="search" placeholder={t('searchName')} value={reportQuery} onChange={(e) => setReportQuery(e.target.value)} />
                   </div>
                 </div>
                 <div className="table-wrap">
                   <table>
                     <thead>
                       <tr>
-                        {[{key:'date',label:'Date'},{key:'name',label:'Nom'},{key:'in',label:'Entree'},{key:'out',label:'Sortie'},{key:'hours',label:'Heures'},{key:'status',label:'Statut'}].map((col) => (
+                        {[{key:'date',label:t('date')},{key:'name',label:t('name')},{key:'in',label:t('checkIn')},{key:'out',label:t('checkOut')},{key:'hours',label:t('hours')},{key:'status',label:t('status')}].map((col) => (
                           <th key={col.key} className="sortable" onClick={() => setReportSort((s) => s.key === col.key ? { key: col.key, dir: -s.dir } : { key: col.key, dir: 1 })}>{col.label}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {filteredReport.length === 0 ? (
-                        <tr><td className="empty" colSpan={6}>{pairs.length === 0 ? 'Aucune presence dans cette periode.' : 'Aucun resultat pour cette recherche.'}</td></tr>
+                        <tr><td className="empty" colSpan={6}>{pairs.length === 0 ? t('noAttendancePeriod') : t('noSearchResults')}</td></tr>
                       ) : filteredReport.map((p) => (
                         <tr key={p.email + '|' + (p.date || '')} className={p.missing ? 'row-missing' : p.late ? 'row-late' : ''}>
                           <td>{p.date}</td><td>{p.name}</td><td>{p.in || '\u2014'}</td><td>{p.out || '\u2014'}</td><td>{fmtHours(p.hours)}</td>
-                          <td><span className={'tag ' + (p.missing ? 'neutral' : p.late ? 'out' : 'in')}>{p.missing ? 'Pas de sortie' : p.late ? 'Retard' : 'OK'}</span></td>
+                          <td><span className={'tag ' + (p.missing ? 'neutral' : p.late ? 'out' : 'in')}>{p.missing ? t('noCheckOuts') : p.late ? t('late') : 'OK'}</span></td>
                         </tr>
                       ))}
                     </tbody>
@@ -1051,8 +1060,8 @@ export default function AdminDashboard() {
               <div className="btn-row">
                 <button className="ghost-btn" onClick={downloadReportCsv}>CSV</button>
                 <button className="ghost-btn" onClick={printReportPdf}>PDF</button>
-                <a className="ghost-btn" href={a.sheetUrl || '#'} target="_blank" rel="noopener">Feuille</a>
-                <button className="ghost-btn" onClick={handleRefresh}>Actualiser</button>
+                <a className="ghost-btn" href={a.sheetUrl || '#'} target="_blank" rel="noopener">{t('sheet')}</a>
+                <button className="ghost-btn" onClick={handleRefresh}>{t('refresh')}</button>
               </div>
             </Reveal>
           </>
@@ -1066,7 +1075,7 @@ export default function AdminDashboard() {
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-blue" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M14 7l3 3-6 6-3-3"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Salaries</span>
+                    <span className="kpi-label">{t('teachers')}</span>
                     <AnimatedNumber value={payroll.length} suffix=" " />
                     <span className="kpi-sub muted">{dateFrom} → {dateTo}</span>
                   </div>
@@ -1074,15 +1083,15 @@ export default function AdminDashboard() {
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-green" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20V10 M18 20V4 M6 20v-4"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Total heures</span>
+                    <span className="kpi-label">{t('totalHours')}</span>
                     <AnimatedNumber value={Math.round(payrollTotals.hours * 10) / 10} decimals={1} suffix=" h" />
-                    <span className="kpi-sub muted">sur {payrollTotals.days} jour(s) pre</span>
+                    <span className="kpi-sub muted">{t('daysInPeriod').replace('{days}', String(payrollTotals.days))}</span>
                   </div>
                 </div>
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-violet" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z M5 22a7 7 0 0 1 14 0"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Pause totale</span>
+                    <span className="kpi-label">{t('totalBreak')}</span>
                     <AnimatedNumber value={Math.round(payrollTotals.breakMin)} suffix=" min" />
                     <span className="kpi-sub muted">{payrollTotals.late} retard(s) · {payrollTotals.missing} s. manquante(s)</span>
                   </div>
@@ -1094,21 +1103,21 @@ export default function AdminDashboard() {
             <Reveal delay={40}>
               <div className="card block">
                 <div className="block-head">
-                  <h3>Synthese paie</h3>
-                  <span className="pill">{payroll.length} salarie(s)</span>
+                  <h3>{t('payrollSummary')}</h3>
+                  <span className="pill">{payroll.length} {t('teachers')}</span>
                 </div>
                 <div className="block-body">
                   <div className="table-tools">
                     <div className="search-wrap">
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                      <input type="search" placeholder="Rechercher un salarie..." value={payrollQuery} onChange={(e) => setPayrollQuery(e.target.value)} />
+                      <input type="search" placeholder={t('searchTeacher')} value={payrollQuery} onChange={(e) => setPayrollQuery(e.target.value)} />
                     </div>
                   </div>
                   <div className="table-wrap">
                     <table>
                       <thead>
                         <tr>
-                          {[{key:'name',label:'Nom'},{key:'days',label:'Jours'},{key:'hours',label:'Total h'},{key:'avgHours',label:'Moyenne'},{key:'breakMin',label:'Pause'},{key:'late',label:'Retards'},{key:'missing',label:'S. manq'}].map((col) => (
+                          {[{key:'name',label:t('name')},{key:'days',label:t('days')},{key:'hours',label:t('totalHours')},{key:'avgHours',label:t('average')},{key:'breakMin',label:t('break')},{key:'late',label:t('lateCount')},{key:'missing',label:t('missingOutShort')}].map((col) => (
                           <th key={col.key} className="sortable" onClick={() => setPayrollSort((s) => s.key === col.key ? { key: col.key, dir: -s.dir } : { key: col.key, dir: 1 })}>
                             {col.label}{payrollSort.key === col.key ? (payrollSort.dir === 1 ? ' \u2191' : ' \u2193') : ''}
                           </th>
@@ -1117,7 +1126,7 @@ export default function AdminDashboard() {
                       </thead>
                       <tbody>
                         {payroll.length === 0 ? (
-                          <tr><td className="empty" colSpan={7}>Aucun salarie dans cette periode.</td></tr>
+                          <tr><td className="empty" colSpan={7}>{t('noTeacherPeriod')}</td></tr>
                         ) : payroll.map((r) => (
                           <tr key={r.email}>
                             <td>{r.name || r.email}</td>
@@ -1139,9 +1148,9 @@ export default function AdminDashboard() {
             {/* Payroll export */}
             <Reveal delay={40}>
               <div className="btn-row">
-                <button className="ghost-btn" onClick={downloadPayrollCsv}>Exporter (CSV)</button>
+                <button className="ghost-btn" onClick={downloadPayrollCsv}>{t('exportCsv')}</button>
                 <button className="ghost-btn" onClick={printPayrollPdf}>PDF</button>
-                <button className="ghost-btn" onClick={handleRefresh}>Actualiser</button>
+                <button className="ghost-btn" onClick={handleRefresh}>{t('refresh')}</button>
               </div>
             </Reveal>
           </>
@@ -1155,7 +1164,7 @@ export default function AdminDashboard() {
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-blue" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 21h18 M5 21V7a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v14 M10 21V4a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v17 M14 21v-9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v9"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Departements</span>
+                    <span className="kpi-label">{t('departments')}</span>
                     <AnimatedNumber value={depts.length} suffix=" " />
                     <span className="kpi-sub muted">{dateFrom} → {dateTo}</span>
                   </div>
@@ -1163,15 +1172,15 @@ export default function AdminDashboard() {
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-green" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20V10 M18 20V4 M6 20v-4"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Total heures</span>
+                    <span className="kpi-label">{t('totalHours')}</span>
                     <AnimatedNumber value={Math.round(deptTotals.hours * 10) / 10} decimals={1} suffix=" h" />
-                    <span className="kpi-sub muted">sur {deptTotals.days} jour(s) pre</span>
+                    <span className="kpi-sub muted">{t('daysInPeriod').replace('{days}', String(deptTotals.days))}</span>
                   </div>
                 </div>
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-violet" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z M5 22a7 7 0 0 1 14 0"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Pause totale</span>
+                    <span className="kpi-label">{t('totalBreak')}</span>
                     <AnimatedNumber value={Math.round(deptTotals.breakMin)} suffix=" min" />
                     <span className="kpi-sub muted">{deptTotals.late} retard(s) · {deptTotals.missing} s. manquante(s)</span>
                   </div>
@@ -1183,21 +1192,21 @@ export default function AdminDashboard() {
             <Reveal delay={40}>
               <div className="card block">
                 <div className="block-head">
-                  <h3>Analytique par departement</h3>
-                  <span className="pill">{depts.length} dept(s)</span>
+                  <h3>{t('departmentAnalytics')}</h3>
+                  <span className="pill">{depts.length} {t('departmentCount')}</span>
                 </div>
                 <div className="block-body">
                   <div className="table-tools">
                     <div className="search-wrap">
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                      <input type="search" placeholder="Rechercher un departement..." value={deptQuery} onChange={(e) => setDeptQuery(e.target.value)} />
+                      <input type="search" placeholder={t('searchDepartment')} value={deptQuery} onChange={(e) => setDeptQuery(e.target.value)} />
                     </div>
                   </div>
                   <div className="table-wrap">
                     <table>
                       <thead>
                         <tr>
-                          {[{key:'name',label:'Departement'},{key:'employees',label:'Employes'},{key:'hours',label:'Total h'},{key:'avgHours',label:'Moyenne'},{key:'breakMin',label:'Pause'},{key:'late',label:'Retards'},{key:'missing',label:'S. manq'}].map((col) => (
+                          {[{key:'name',label:t('departments')},{key:'employees',label:t('teachers')},{key:'hours',label:t('totalHours')},{key:'avgHours',label:t('average')},{key:'breakMin',label:t('break')},{key:'late',label:t('lateCount')},{key:'missing',label:t('missingOutShort')}].map((col) => (
                           <th key={col.key} className="sortable" onClick={() => setDeptSort((s) => s.key === col.key ? { key: col.key, dir: -s.dir } : { key: col.key, dir: 1 })}>
                             {col.label}{deptSort.key === col.key ? (deptSort.dir === 1 ? ' \u2191' : ' \u2193') : ''}
                           </th>
@@ -1206,7 +1215,7 @@ export default function AdminDashboard() {
                       </thead>
                       <tbody>
                         {depts.length === 0 ? (
-                          <tr><td className="empty" colSpan={7}>Aucun departement dans cette periode.</td></tr>
+                          <tr><td className="empty" colSpan={7}>{t('noDepartmentPeriod')}</td></tr>
                         ) : depts.map((r) => (
                           <tr key={r.name}>
                             <td>{r.name}</td>
@@ -1228,9 +1237,9 @@ export default function AdminDashboard() {
             {/* Department export */}
             <Reveal delay={40}>
               <div className="btn-row">
-                <button className="ghost-btn" onClick={downloadDeptCsv}>Exporter (CSV)</button>
+                <button className="ghost-btn" onClick={downloadDeptCsv}>{t('exportCsv')}</button>
                 <button className="ghost-btn" onClick={printDeptPdf}>PDF</button>
-                <button className="ghost-btn" onClick={handleRefresh}>Actualiser</button>
+                <button className="ghost-btn" onClick={handleRefresh}>{t('refresh')}</button>
               </div>
             </Reveal>
           </>
@@ -1244,15 +1253,15 @@ export default function AdminDashboard() {
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-blue" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Assiduite moyenne</span>
+                    <span className="kpi-label">{t('averageAttendance')}</span>
                     <AnimatedNumber value={attSettings.avg} suffix=" %" />
-                    <span className="kpi-sub muted">sur {expectedDays} jour(s) ouvres</span>
+                    <span className="kpi-sub muted">{language === 'en' ? 'over ' : 'sur '}{expectedDays} {t('workingDays')}</span>
                   </div>
                 </div>
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-emerald" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Haute assiduite</span>
+                    <span className="kpi-label">{t('highAttendance')}</span>
                     <AnimatedNumber value={attSettings.high} suffix=" " />
                     <span className="kpi-sub muted">{'>='} 95% &middot; {attSettings.med} moyenne &middot; {attSettings.low} faible</span>
                   </div>
@@ -1260,7 +1269,7 @@ export default function AdminDashboard() {
                 <div className="kpi">
                   <span className="kpi-icon lg kpi-amber" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2v4 M4.93 4.93l2.83 2.83 M2 12h4 M4.93 19.07l2.83-2.83 M12 22v-4 M19.07 19.07l-2.83-2.83 M22 12h-4 M19.07 4.93l-2.83 2.83"/><circle cx="12" cy="12" r="4"/></svg></span>
                   <div className="kpi-txt">
-                    <span className="kpi-label">Meilleure serie</span>
+                    <span className="kpi-label">{t('bestStreak')}</span>
                     <AnimatedNumber value={attTopStreak} suffix=" j" />
                     <span className="kpi-sub muted">consecutifs &middot; {attSettings.crit} critique(s)</span>
                   </div>
@@ -1272,21 +1281,21 @@ export default function AdminDashboard() {
             <Reveal delay={40}>
               <div className="card block">
                 <div className="block-head">
-                  <h3>Presence par employe</h3>
-                  <span className="pill">{attendance.length} salarie(s)</span>
+                  <h3>{t('attendanceByTeacher')}</h3>
+                  <span className="pill">{attendance.length} {t('teachers')}</span>
                 </div>
                 <div className="block-body">
                   <div className="table-tools">
                     <div className="search-wrap">
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                      <input type="search" placeholder="Rechercher un salarie..." value={attQuery} onChange={(e) => setAttQuery(e.target.value)} />
+                      <input type="search" placeholder={t('searchTeacher')} value={attQuery} onChange={(e) => setAttQuery(e.target.value)} />
                     </div>
                   </div>
                   <div className="table-wrap">
                     <table>
                       <thead>
                         <tr>
-                          {[{key:'name',label:'Nom'},{key:'days',label:'Jours'},{key:'percent',label:'Assiduite'},{key:'hours',label:'Heures'},{key:'late',label:'Retards'},{key:'missing',label:'S. manq'},{key:'currentStreak',label:'Serie act.'},{key:'bestStreak',label:'Meilleure'}].map((col) => (
+                          {[{key:'name',label:t('name')},{key:'days',label:t('days')},{key:'percent',label:t('attendanceRate')},{key:'hours',label:t('hours')},{key:'late',label:t('lateCount')},{key:'missing',label:t('missingOutShort')},{key:'currentStreak',label:t('currentStreak')},{key:'bestStreak',label:t('bestStreak')}].map((col) => (
                           <th key={col.key} className="sortable" onClick={() => setAttSort((s) => s.key === col.key ? { key: col.key, dir: -s.dir } : { key: col.key, dir: 1 })}>
                             {col.label}{attSort.key === col.key ? (attSort.dir === 1 ? ' \u2191' : ' \u2193') : ''}
                           </th>
@@ -1295,7 +1304,7 @@ export default function AdminDashboard() {
                       </thead>
                       <tbody>
                         {attendance.length === 0 ? (
-                          <tr><td className="empty" colSpan={8}>Aucune presence dans cette periode.</td></tr>
+                          <tr><td className="empty" colSpan={8}>{t('noAttendanceInPeriod')}</td></tr>
                         ) : attendance.map((r) => (
                           <tr key={r.email}>
                             <td>{r.name || r.email}</td>
@@ -1321,9 +1330,9 @@ export default function AdminDashboard() {
             {/* Attendance export */}
             <Reveal delay={40}>
               <div className="btn-row">
-                <button className="ghost-btn" onClick={downloadAttendanceCsv}>Exporter (CSV)</button>
+                <button className="ghost-btn" onClick={downloadAttendanceCsv}>{t('exportCsv')}</button>
                 <button className="ghost-btn" onClick={printAttendancePdf}>PDF</button>
-                <button className="ghost-btn" onClick={handleRefresh}>Actualiser</button>
+                <button className="ghost-btn" onClick={handleRefresh}>{t('refresh')}</button>
               </div>
             </Reveal>
           </>
@@ -1334,10 +1343,10 @@ export default function AdminDashboard() {
             {/* Alerts */}
             {(function () {
               const alerts = buildAlerts(adminData);
-              if (!alerts.length) return <div className="card block"><div className="block-body"><p className="empty">Aucune alerte. Tout est en ordre.</p></div></div>;
+              if (!alerts.length) return <div className="card block"><div className="block-body"><p className="empty">{t('noAlerts')}</p></div></div>;
               return (
                 <div className="card block alert-block">
-                  <div className="block-head"><h3>Alertes</h3><span className="pill pills-warn">{alerts.length}</span></div>
+                  <div className="block-head"><h3>{t('alerts')}</h3><span className="pill pills-warn">{alerts.length}</span></div>
                   <div className="block-body">
                     {alerts.map((al, i) => (
                       <div key={i} className={'alert-item alert-' + al.kind}>
@@ -1355,10 +1364,10 @@ export default function AdminDashboard() {
             {/* Anomalies */}
             {(function () {
               const anomalies = buildAnomalies(pairs, allPeople);
-              if (!anomalies.length) return <div className="card block"><div className="block-body"><p className="empty">Aucune anomalie sur la periode.</p></div></div>;
+              if (!anomalies.length) return <div className="card block"><div className="block-body"><p className="empty">{t('noAnomalies')}</p></div></div>;
               return (
                 <div className="card block anomaly-block">
-                  <div className="block-head"><h3>Anomalies</h3><span className="pill pills-warn">{anomalies.length}</span></div>
+                  <div className="block-head"><h3>{t('anomalies')}</h3><span className="pill pills-warn">{anomalies.length}</span></div>
                   <div className="block-body">
                     {anomalies.slice(0, 20).map((an, i) => (
                       <div key={i} className={'anomaly-item anomaly-' + an.kind}>
@@ -1366,7 +1375,7 @@ export default function AdminDashboard() {
                         <span className="anomaly-detail">{an.detail}</span>
                       </div>
                     ))}
-                    {anomalies.length > 20 && <p className="hint">{anomalies.length - 20} autres anomalies...</p>}
+                    {anomalies.length > 20 && <p className="hint">{anomalies.length - 20} {t('otherAnomalies')}</p>}
                   </div>
                 </div>
               );
@@ -1396,7 +1405,7 @@ export default function AdminDashboard() {
           <>
             <Reveal delay={40}>
               <div className="card block">
-                <div className="block-head"><h3>Publier une annonce</h3></div>
+                <div className="block-head"><h3>{t('publishAnnouncement')}</h3></div>
                 <div className="block-body">
                   <form className="ann-form" onSubmit={handleAnnouncementAdd}>
                     <input type="text" placeholder="Titre (optionnel)" value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} maxLength={120} />
@@ -1405,7 +1414,7 @@ export default function AdminDashboard() {
                       <input type="checkbox" checked={annPinned} onChange={(e) => setAnnPinned(e.target.checked)} />
                       Epingler en haut (important)
                     </label>
-                    <button className="primary-btn range-btn" type="submit">Publier</button>
+                    <button className="primary-btn range-btn" type="submit">{t('publish')}</button>
                   </form>
                 </div>
               </div>
@@ -1414,12 +1423,12 @@ export default function AdminDashboard() {
             <Reveal delay={40}>
               <div className="card block">
                 <div className="block-head">
-                  <h3>Annonces publiees</h3>
+                  <h3>{t('publishedAnnouncements')}</h3>
                   <span className="pill">{announcements.length}</span>
                 </div>
                 <div className="block-body">
                   {announcements.length === 0 ? (
-                    <p className="empty">Aucune annonce pour l'instant.</p>
+                    <p className="empty">{t('noAnnouncements')}</p>
                   ) : (
                     <div className="ann-list">
                       {announcements.map((an) => (
@@ -1431,7 +1440,7 @@ export default function AdminDashboard() {
                               {an.body && <p>{an.body}</p>}
                               {an.postedOn && <span className="ann-meta">{an.postedOn}</span>}
                             </div>
-                            <button type="button" className="ghost-btn sm" onClick={() => handleAnnouncementDelete(an)}>Supprimer</button>
+                            <button type="button" className="ghost-btn sm" onClick={() => handleAnnouncementDelete(an)}>{t('delete')}</button>
                           </div>
                         </div>
                       ))}
@@ -1443,7 +1452,7 @@ export default function AdminDashboard() {
 
             <Reveal delay={40}>
               <div className="btn-row">
-                <button className="ghost-btn" onClick={handleRefresh}>Actualiser</button>
+                <button className="ghost-btn" onClick={handleRefresh}>{t('refresh')}</button>
               </div>
             </Reveal>
           </>
@@ -1478,6 +1487,8 @@ export default function AdminDashboard() {
 }
 
 function EmployeeSection({ employees, onAdd, onDelete, onCodeReset, onBulkImport, onSendCodes }) {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -1486,6 +1497,10 @@ function EmployeeSection({ employees, onAdd, onDelete, onCodeReset, onBulkImport
   const [phone, setPhone] = useState('');
   const [birth, setBirth] = useState('');
   const [photo, setPhoto] = useState('');
+  const [staffId, setStaffId] = useState('');
+  const [subjects, setSubjects] = useState('');
+  const [classes, setClasses] = useState('');
+  const [contract, setContract] = useState('');
   const [shiftStart, setShiftStart] = useState('');
   const [shiftEnd, setShiftEnd] = useState('');
   const [error, setError] = useState('');
@@ -1495,15 +1510,16 @@ function EmployeeSection({ employees, onAdd, onDelete, onCodeReset, onBulkImport
   const [bulkLoading, setBulkLoading] = useState(false);
 
   const handleAdd = async () => {
-    if (!name.trim()) { setError('Saisissez le nom.'); return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError('Email invalide.'); return; }
-    if (code.trim() && !/^\d{6}$/.test(code.trim())) { setError('Le code doit comporter 6 chiffres.'); return; }
+    if (!name.trim()) { setError(language === 'en' ? 'Enter a name.' : 'Saisissez le nom.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError(t('invalidEmail')); return; }
+    if (code.trim() && !/^\d{6}$/.test(code.trim())) { setError(language === 'en' ? 'The code must contain 6 digits.' : 'Le code doit comporter 6 chiffres.'); return; }
     setLoading(true); setError('');
-    const data = { name: name.trim(), email: email.trim(), department: dept.trim(), role: role.trim(), phone: phone.trim(), birth: birth || '', photo, shiftStart, shiftEnd };
+    const data = { name: name.trim(), email: email.trim(), department: dept.trim(), role: role.trim(), phone: phone.trim(), birth: birth || '', photo, shiftStart, shiftEnd, staffId: staffId.trim(), subjects: subjects.trim(), classes: classes.trim(), contract: contract.trim() };
     if (code.trim()) data.code = code.trim();
     await onAdd(data);
     setLoading(false);
     setName(''); setEmail(''); setCode(''); setDept(''); setRole(''); setPhone(''); setBirth(''); setPhoto('');
+    setStaffId(''); setSubjects(''); setClasses(''); setContract('');
   };
 
   const handlePhotoFile = async (file) => {
@@ -1537,7 +1553,7 @@ function EmployeeSection({ employees, onAdd, onDelete, onCodeReset, onBulkImport
 
   const handleBulk = async () => {
     const rows = bulkText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    if (!rows.length) { setBulkMsg('Collez ou uploadez un CSV (Nom,Email,Departement,Debut,Fin).'); return; }
+    if (!rows.length) { setBulkMsg(language === 'en' ? 'Paste or upload a CSV (Name,Email,Department,Start,End,Staff ID,Subjects,Classes,Contract).' : 'Collez ou uploadez un CSV (Nom,Email,Département,Début,Fin,Matricule,Matières,Classes,Contrat).'); return; }
     const parsed = [];
     let skipped = 0;
     rows.forEach((line) => {
@@ -1549,63 +1565,82 @@ function EmployeeSection({ employees, onAdd, onDelete, onCodeReset, onBulkImport
       const ss = cols[3] || '';
       const se = cols[4] || '';
       if (!nm || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { skipped++; return; }
-      parsed.push({ name: nm, email: em, department: dp, shiftStart: ss, shiftEnd: se });
+      parsed.push({
+        name: nm,
+        email: em,
+        department: dp,
+        shiftStart: ss,
+        shiftEnd: se,
+        staffId: cols[5] || '',
+        subjects: cols[6] || '',
+        classes: cols[7] || '',
+        contract: cols[8] || ''
+      });
     });
-    if (!parsed.length) { setBulkMsg('Aucune ligne valide (il faut au moins Nom et Email).'); return; }
+    if (!parsed.length) { setBulkMsg(language === 'en' ? 'No valid rows (Name and Email are required).' : 'Aucune ligne valide (il faut au moins Nom et Email).'); return; }
     setBulkLoading(true); setBulkMsg('');
     await onBulkImport(parsed);
     setBulkLoading(false);
-    setBulkMsg(parsed.length + ' ligne' + (parsed.length > 1 ? 's' : '') + ' traitee' + (parsed.length > 1 ? 's' : '') + (skipped ? ' (' + skipped + ' ignoree' + (skipped > 1 ? 's' : '') + ').' : '.'));
+    setBulkMsg(language === 'en'
+      ? `${parsed.length} row${parsed.length === 1 ? '' : 's'} imported${skipped ? ` (${skipped} skipped).` : '.'}`
+      : parsed.length + ' ligne' + (parsed.length > 1 ? 's' : '') + ' traitée' + (parsed.length > 1 ? 's' : '') + (skipped ? ' (' + skipped + ' ignorée' + (skipped > 1 ? 's' : '') + ').' : '.'));
   };
 
   return (
-    <CollapsibleCard title="Employes" count={employees.length + ' employe' + (employees.length === 1 ? '' : 's')}>
-      <p className="hint">Personnel pre-approuve.</p>
+    <CollapsibleCard title={t('teachers')} count={employees.length + ' ' + t('teachers').toLowerCase()}>
+      <p className="hint">{t('staffDetailsHint')}</p>
       <div className="emp-form">
-        <label className="range-field">Nom<input type="text" placeholder="Nom complet" value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="range-field">Email<input type="email" placeholder="vous@entreprise.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="range-field">Code personnel <span className="opt">(6 chiffres, facultatif)</span><input type="text" inputMode="numeric" maxLength={6} placeholder="Auto" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
-        <label className="range-field">Departement <span className="opt">(facultatif)</span><input type="text" placeholder="Informatique" value={dept} onChange={(e) => setDept(e.target.value)} /></label>
-        <label className="range-field">Poste <span className="opt">(facultatif)</span><input type="text" placeholder="Developpeur" value={role} onChange={(e) => setRole(e.target.value)} /></label>
-        <label className="range-field">Telephone <span className="opt">(facultatif)</span><input type="tel" placeholder="+33 6 12 34 56 78" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-        <label className="range-field">Naissance <span className="opt">(facultatif)</span><input type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
-        <label className="range-field">Debut <span className="opt">(HH:MM)</span><input type="time" value={shiftStart} onChange={(e) => setShiftStart(e.target.value)} /></label>
-        <label className="range-field">Fin <span className="opt">(HH:MM)</span><input type="time" value={shiftEnd} onChange={(e) => setShiftEnd(e.target.value)} /></label>
+        <label className="range-field">{t('staffName')}<input type="text" placeholder={t('fullName')} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="range-field">{t('staffEmail')}<input type="email" placeholder="you@school.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="range-field">{t('personalCodeOptional')}<input type="text" inputMode="numeric" maxLength={6} placeholder={t('optionalCodeAuto')} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
+        <label className="range-field">{t('staffId')} <span className="opt">({t('optional')})</span><input type="text" placeholder="MAT-001" value={staffId} onChange={(e) => setStaffId(e.target.value)} /></label>
+        <label className="range-field">{t('subjects')} <span className="opt">({t('optional')})</span><input type="text" placeholder={language === 'en' ? 'Math, Physics' : 'Maths, Physique'} value={subjects} onChange={(e) => setSubjects(e.target.value)} /></label>
+        <label className="range-field">{t('classes')} <span className="opt">({t('optional')})</span><input type="text" placeholder="6e A, 5e B" value={classes} onChange={(e) => setClasses(e.target.value)} /></label>
+        <label className="range-field">{t('contract')} <span className="opt">({t('optional')})</span><input type="text" placeholder={language === 'en' ? 'Permanent, Substitute' : 'Titulaire, Vacataire'} value={contract} onChange={(e) => setContract(e.target.value)} /></label>
+        <label className="range-field">{t('department')} <span className="opt">({t('optional')})</span><input type="text" placeholder={language === 'en' ? 'Science' : 'Sciences'} value={dept} onChange={(e) => setDept(e.target.value)} /></label>
+        <label className="range-field">{t('role')} <span className="opt">({t('optional')})</span><input type="text" placeholder={language === 'en' ? 'Teacher' : 'Professeur'} value={role} onChange={(e) => setRole(e.target.value)} /></label>
+        <label className="range-field">{t('phone')} <span className="opt">({t('optional')})</span><input type="tel" placeholder="+233 24 000 0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+        <label className="range-field">{t('birthDate')} <span className="opt">({t('optional')})</span><input type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
+        <label className="range-field">{t('startTime')} <span className="opt">(HH:MM)</span><input type="time" value={shiftStart} onChange={(e) => setShiftStart(e.target.value)} /></label>
+        <label className="range-field">{t('endTime')} <span className="opt">(HH:MM)</span><input type="time" value={shiftEnd} onChange={(e) => setShiftEnd(e.target.value)} /></label>
         <div className="photo-upload">
           <PhotoAvatar name={name} email={email} photo={photo} size={64} />
           <div className="upload-controls">
-            <label className="ghost-btn sm file-btn">Ajouter une photo<input type="file" accept="image/*" onChange={(e) => handlePhotoFile(e.target.files && e.target.files[0])} /></label>
-            {photo && <button type="button" className="photo-clear" onClick={() => setPhoto('')}>Retirer la photo</button>}
+            <label className="ghost-btn sm file-btn">{t('addPhoto')}<input type="file" accept="image/*" onChange={(e) => handlePhotoFile(e.target.files && e.target.files[0])} /></label>
+            {photo && <button type="button" className="photo-clear" onClick={() => setPhoto('')}>{t('removePhoto')}</button>}
           </div>
         </div>
-        <button className="ghost-btn range-btn" onClick={handleAdd} disabled={loading}>{loading ? 'Ajout...' : 'Ajouter'}</button>
+        <button className="ghost-btn range-btn" onClick={handleAdd} disabled={loading}>{loading ? t('addLoading') : t('addTeacher')}</button>
       </div>
       {error && <p className="feedback error">{error}</p>}
       <div className="emp-bulk">
-        <p className="hint">Import en masse : collez un tableau ou uploadez un fichier CSV (en-tête facultatif) au format <b>Nom,Email,Departement,Debut(Fin)</b>.</p>
+        <p className="hint">Import en masse : collez un tableau ou uploadez un fichier CSV (en-tête facultatif). Format : <b>Nom,Email,Département,Début,Fin,Matricule,Matières,Classes,Contrat</b> — les 4 derniers champs sont facultatifs.</p>
         <div className="bulk-row">
-          <textarea rows={5} placeholder={'Nom,Email,Departement,08:00,17:00\nJean Dupont,jean@ex.fr,Compta,08:00,17:00'} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
-          <label className="ghost-btn range-btn file-btn">Uploadez un CSV<input type="file" accept=".csv,text/csv" onChange={(e) => handleFile(e.target.files && e.target.files[0])} /></label>
+          <textarea rows={5} placeholder={'Nom,Email,Departement,08:00,17:00,MAT-001,Maths,6e A,Titulaire\nAwa Diallo,awa@ecole.com,Sciences,08:00,17:00,MAT-002,Physique,5e B,Vacataire'} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
+          <label className="ghost-btn range-btn file-btn">{t('uploadCsv')}<input type="file" accept=".csv,text/csv" onChange={(e) => handleFile(e.target.files && e.target.files[0])} /></label>
         </div>
-        <button className="primary-btn range-btn" onClick={handleBulk} disabled={bulkLoading || !bulkText.trim()}>{bulkLoading ? 'Import...' : 'Importer en masse'}</button>
+        <button className="primary-btn range-btn" onClick={handleBulk} disabled={bulkLoading || !bulkText.trim()}>{bulkLoading ? t('importLoading') : t('bulkImport')}</button>
         {bulkMsg && <p className="hint">{bulkMsg}</p>}
       </div>
       <div className="bulk-row codes-action">
-        <p className="hint">Envoyez a chaque membre son code personnel (6 chiffres) par email. Chacun reçoit uniquement son propre code.</p>
-        <button className="ghost-btn range-btn" onClick={onSendCodes}>Envoyer les codes a tous</button>
+        <p className="hint">{t('sendCodesHint')}</p>
+        <button className="ghost-btn range-btn" onClick={onSendCodes}>{t('sendCodesAll')}</button>
       </div>
       <div className="table-wrap emp-table">
         <table>
-          <thead><tr><th>Nom</th><th>Email</th><th>Code</th><th>Departement</th><th>Horaires</th><th></th></tr></thead>
+          <thead><tr><th>{t('name')}</th><th>{t('email')}</th><th>{t('personalCode')}</th><th>{t('staffId')}</th><th>{t('subjects')} / {t('classes')}</th><th>{t('department')}</th><th>{language === 'en' ? 'Schedule' : 'Horaires'}</th><th></th></tr></thead>
           <tbody>
-            {employees.length === 0 ? <tr><td className="empty" colSpan={6}>Aucun employe.</td></tr> : employees.map((e) => (
+            {employees.length === 0 ? <tr><td className="empty" colSpan={8}>{t('noTeacher')}</td></tr> : employees.map((e) => (
               <tr key={e.email}>
                 <td><div className="person-cell"><PhotoAvatar name={e.name} email={e.email} photo={e.photo} /><span className="person-name">{e.name}</span></div></td>
-                <td>{e.email}</td><td>••••••</td><td>{e.department || '\u2014'}</td>
+                <td>{e.email}</td><td>••••••</td>
+                <td>{e.staffId || '\u2014'}</td>
+                <td>{[e.subjects, e.classes].filter(Boolean).join(' \u00b7 ') || '\u2014'}</td>
+                <td>{e.department || '\u2014'}</td>
                 <td>{(e.shiftStart || e.shiftEnd) ? ((e.shiftStart || '--:--') + ' - ' + (e.shiftEnd || '--:--')) : '\u2014'}</td>
                 <td className="row-actions">
-                  <button className="ghost-btn sm" onClick={() => onCodeReset(e.email)}>Regenerer</button>
-                  <button className="ghost-btn sm" onClick={() => onDelete(e.email)}>Supprimer</button>
+                  <button className="ghost-btn sm" onClick={() => onCodeReset(e.email)}>{t('regenerate')}</button>
+                  <button className="ghost-btn sm" onClick={() => onDelete(e.email)}>{t('delete')}</button>
                 </td>
               </tr>
             ))}
@@ -1617,24 +1652,26 @@ function EmployeeSection({ employees, onAdd, onDelete, onCodeReset, onBulkImport
 }
 
 function BiosSection({ employees, onBioUpdate }) {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   const [editing, setEditing] = useState(null);
   const [q, setQ] = useState('');
   const query = q.trim().toLowerCase();
   const list = query
-    ? employees.filter((e) => [e.name, e.email, e.role, e.department, e.phone].filter(Boolean).join(' ').toLowerCase().includes(query))
+    ? employees.filter((e) => [e.name, e.email, e.role, e.department, e.phone, e.staffId, e.subjects, e.classes, e.contract].filter(Boolean).join(' ').toLowerCase().includes(query))
     : employees;
 
   return (
-    <CollapsibleCard title="Annuaire (bios)" count={employees.length + ' fiche' + (employees.length === 1 ? '' : 's')}>
-      <p className="hint">Fiches du personnel avec photo, poste et coordonnees. Cliquez sur « Modifier » pour ajouter ou changer une photo.</p>
+    <CollapsibleCard title={t('directory')} count={employees.length + ' ' + (language === 'en' ? 'profiles' : 'fiches')}>
+      <p className="hint">{t('editTeacherHint')}</p>
       <div className="table-tools">
         <div className="search-wrap">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" placeholder="Rechercher fiche..." value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder={language === 'en' ? 'Search profiles...' : 'Rechercher une fiche...'} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
       {list.length === 0 ? (
-        <p className="empty">Aucune fiche.</p>
+        <p className="empty">{t('noProfiles')}</p>
       ) : (
         <div className="bio-grid">
           {list.map((e) => (
@@ -1651,12 +1688,16 @@ function BiosSection({ employees, onBioUpdate }) {
                     </div>
                   </div>
                   {e.department && <div className="bio-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>{e.department}</span></div>}
+                  {e.staffId && <div className="bio-row"><span><b>{t('staffId')}:</b> {e.staffId}</span></div>}
+                  {e.subjects && <div className="bio-row"><span><b>{t('subjects')}:</b> {e.subjects}</span></div>}
+                  {e.classes && <div className="bio-row"><span><b>{t('classes')}:</b> {e.classes}</span></div>}
+                  {e.contract && <div className="bio-row"><span><b>{t('contract')}:</b> {e.contract}</span></div>}
                   {e.phone && <div className="bio-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>{e.phone}</span></div>}
-                  {e.birth && <div className="bio-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Nee le {e.birth}</span></div>}
+                  {e.birth && <div className="bio-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>{language === 'en' ? 'Born ' : 'Né(e) le '}{e.birth}</span></div>}
                   <div className="bio-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><span>{e.email}</span></div>
                   {e.shiftStart && <div className="bio-row"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>{e.shiftStart} - {e.shiftEnd || '--:--'}</span></div>}
                   <div className="bio-actions">
-                    <button className="ghost-btn sm" onClick={() => setEditing(e.email)}>Modifier</button>
+                    <button className="ghost-btn sm" onClick={() => setEditing(e.email)}>{t('edit')}</button>
                   </div>
                 </>
               )}
@@ -1669,6 +1710,8 @@ function BiosSection({ employees, onBioUpdate }) {
 }
 
 function EmployeeBioEditor({ emp, onSave, onCancel }) {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   const [name, setName] = useState(emp.name || '');
   const [dept, setDept] = useState(emp.department || '');
   const [role, setRole] = useState(emp.role || '');
@@ -1676,6 +1719,10 @@ function EmployeeBioEditor({ emp, onSave, onCancel }) {
   const [birth, setBirth] = useState(emp.birth || '');
   const [photo, setPhoto] = useState(emp.photo || '');
   const [stillPhoto, setStillPhoto] = useState(emp.photo || '');
+  const [staffId, setStaffId] = useState(emp.staffId || '');
+  const [subjects, setSubjects] = useState(emp.subjects || '');
+  const [classes, setClasses] = useState(emp.classes || '');
+  const [contract, setContract] = useState(emp.contract || '');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
 
@@ -1686,9 +1733,9 @@ function EmployeeBioEditor({ emp, onSave, onCancel }) {
   };
 
   const submit = async () => {
-    if (!name.trim()) { setErr('Le nom est requis.'); return; }
+    if (!name.trim()) { setErr(language === 'en' ? 'Name is required.' : 'Le nom est requis.'); return; }
     setSaving(true); setErr('');
-    await onSave({ email: emp.email, name: name.trim(), department: dept.trim(), role: role.trim(), phone: phone.trim(), birth: birth || '', photo: photo || stillPhoto });
+    await onSave({ email: emp.email, name: name.trim(), department: dept.trim(), role: role.trim(), phone: phone.trim(), birth: birth || '', photo: photo || stillPhoto, staffId: staffId.trim(), subjects: subjects.trim(), classes: classes.trim(), contract: contract.trim() });
     setSaving(false);
     onCancel();
   };
@@ -1698,35 +1745,41 @@ function EmployeeBioEditor({ emp, onSave, onCancel }) {
       <div className="bio-top">
         <PhotoAvatar name={name} email={emp.email} photo={photo || stillPhoto} size={54} />
         <div className="upload-controls">
-          <label className="ghost-btn sm file-btn">Changer la photo<input type="file" accept="image/*" onChange={(e) => handlePhotoFile(e.target.files && e.target.files[0])} /></label>
-          {photo && <button type="button" className="photo-clear" onClick={() => { setPhoto(''); setStillPhoto(''); }}>Retirer la photo</button>}
+          <label className="ghost-btn sm file-btn">{t('changePhoto')}<input type="file" accept="image/*" onChange={(e) => handlePhotoFile(e.target.files && e.target.files[0])} /></label>
+          {photo && <button type="button" className="photo-clear" onClick={() => { setPhoto(''); setStillPhoto(''); }}>{t('removePhoto')}</button>}
         </div>
       </div>
       <div className="edit-fields">
-        <label className="range-field">Nom<input type="text" value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="range-field">Departement<input type="text" value={dept} onChange={(e) => setDept(e.target.value)} /></label>
-        <label className="range-field">Poste<input type="text" value={role} onChange={(e) => setRole(e.target.value)} /></label>
-        <label className="range-field">Telephone<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-        <label className="range-field">Naissance<input type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
+        <label className="range-field">{t('staffName')}<input type="text" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="range-field">{t('staffId')}<input type="text" value={staffId} onChange={(e) => setStaffId(e.target.value)} /></label>
+        <label className="range-field">{t('subjects')}<input type="text" value={subjects} onChange={(e) => setSubjects(e.target.value)} /></label>
+        <label className="range-field">{t('classes')}<input type="text" value={classes} onChange={(e) => setClasses(e.target.value)} /></label>
+        <label className="range-field">{t('contract')}<input type="text" value={contract} onChange={(e) => setContract(e.target.value)} /></label>
+        <label className="range-field">{t('department')}<input type="text" value={dept} onChange={(e) => setDept(e.target.value)} /></label>
+        <label className="range-field">{t('role')}<input type="text" value={role} onChange={(e) => setRole(e.target.value)} /></label>
+        <label className="range-field">{t('phone')}<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+        <label className="range-field">{t('birthDate')}<input type="date" value={birth} onChange={(e) => setBirth(e.target.value)} /></label>
       </div>
       {err && <p className="feedback error">{err}</p>}
       <div className="bio-actions">
-        <button className="primary-btn sm" onClick={submit} disabled={saving}>{saving ? 'Enregistrement...' : 'Enregistrer'}</button>
-        <button className="ghost-btn sm" onClick={onCancel} disabled={saving}>Annuler</button>
+        <button className="primary-btn sm" onClick={submit} disabled={saving}>{saving ? t('saveLoading') : t('saveChanges')}</button>
+        <button className="ghost-btn sm" onClick={onCancel} disabled={saving}>{t('cancel')}</button>
       </div>
     </div>
   );
 }
 
 function AdminSection({ admins, onAdd, onRemove }) {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleAdd = async () => {
-    if (!email.trim()) { setError('Saisissez l\'email.'); return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError('Email invalide.'); return; }
+    if (!email.trim()) { setError(language === 'en' ? 'Enter an email address.' : 'Saisissez l\'email.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError(t('invalidEmail')); return; }
     setLoading(true); setError('');
     await onAdd({ name: name.trim(), email: email.trim() });
     setLoading(false);
@@ -1734,20 +1787,20 @@ function AdminSection({ admins, onAdd, onRemove }) {
   };
 
   return (
-    <CollapsibleCard title="Admins" count={admins.length + ' admin' + (admins.length === 1 ? '' : 's')}>
+    <CollapsibleCard title={t('administrators')} count={admins.length + ' ' + t('administrators').toLowerCase()}>
       <div className="emp-form">
-        <label className="range-field">Nom<input type="text" placeholder="Nom complet" value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="range-field">Email<input type="email" placeholder="vous@entreprise.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <button className="ghost-btn range-btn" onClick={handleAdd} disabled={loading}>{loading ? 'Ajout...' : 'Ajouter un admin'}</button>
+        <label className="range-field">{t('name')}<input type="text" placeholder={t('fullName')} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="range-field">{t('email')}<input type="email" placeholder="you@school.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <button className="ghost-btn range-btn" onClick={handleAdd} disabled={loading}>{loading ? t('addLoading') : t('addAdmin')}</button>
       </div>
       {error && <p className="feedback error">{error}</p>}
       <div className="table-wrap emp-table">
         <table>
-          <thead><tr><th>Nom</th><th>Email</th><th>Ajoute le</th><th></th></tr></thead>
+          <thead><tr><th>{t('name')}</th><th>{t('email')}</th><th>{t('addedOn')}</th><th></th></tr></thead>
           <tbody>
-            {admins.length === 0 ? <tr><td className="empty" colSpan={4}>Aucun admin.</td></tr> : admins.map((a) => (
+            {admins.length === 0 ? <tr><td className="empty" colSpan={4}>{t('noAdmins')}</td></tr> : admins.map((a) => (
               <tr key={a.email}><td>{a.name || '\u2014'}</td><td>{a.email}</td><td>{a.addedOn || '\u2014'}</td>
-                <td><button className="ghost-btn sm" onClick={() => onRemove(a.email)}>Supprimer</button></td></tr>
+                <td><button className="ghost-btn sm" onClick={() => onRemove(a.email)}>{t('delete')}</button></td></tr>
             ))}
           </tbody>
         </table>
@@ -1757,6 +1810,8 @@ function AdminSection({ admins, onAdd, onRemove }) {
 }
 
 function LeaveSection({ leaves, onAdd, onDelete }) {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   const [email, setEmail] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -1765,8 +1820,8 @@ function LeaveSection({ leaves, onAdd, onDelete }) {
   const [loading, setLoading] = useState(false);
 
   const handleAdd = async () => {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError('Email invalide.'); return; }
-    if (!start || !end) { setError('Saisissez les dates.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError(t('invalidEmail')); return; }
+    if (!start || !end) { setError(t('enterDatesRequired')); return; }
     setLoading(true); setError('');
     await onAdd({ email: email.trim(), start, end: end || start, reason: reason.trim() });
     setLoading(false);
@@ -1774,23 +1829,23 @@ function LeaveSection({ leaves, onAdd, onDelete }) {
   };
 
   return (
-    <CollapsibleCard title="Conges" count={leaves.length + ' periode' + (leaves.length === 1 ? '' : 's')}>
-      <p className="hint">Conges approuves.</p>
+    <CollapsibleCard title={t('leaves')} count={leaves.length + ' ' + (language === 'en' ? 'periods' : 'périodes')}>
+      <p className="hint">{t('approvedLeave')}</p>
       <div className="emp-form">
-        <label className="range-field">Email<input type="email" placeholder="vous@entreprise.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="range-field">Du<input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-        <label className="range-field">Au<input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-        <label className="range-field">Motif <span className="opt">(facultatif)</span><input type="text" placeholder="Conge annuel, maladie..." value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-        <button className="ghost-btn range-btn" onClick={handleAdd} disabled={loading}>{loading ? 'Ajout...' : 'Ajouter'}</button>
+        <label className="range-field">{t('email')}<input type="email" placeholder="you@school.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="range-field">{t('from')}<input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+        <label className="range-field">{t('to')}<input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+        <label className="range-field">{t('reason')} <span className="opt">({t('optional')})</span><input type="text" placeholder={t('leaveExample')} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+        <button className="ghost-btn range-btn" onClick={handleAdd} disabled={loading}>{loading ? t('addLoading') : t('add')}</button>
       </div>
       {error && <p className="feedback error">{error}</p>}
       <div className="table-wrap emp-table">
         <table>
-          <thead><tr><th>Email</th><th>Du</th><th>Au</th><th>Motif</th><th></th></tr></thead>
+          <thead><tr><th>{t('email')}</th><th>{t('from')}</th><th>{t('to')}</th><th>{t('reason')}</th><th></th></tr></thead>
           <tbody>
-            {leaves.length === 0 ? <tr><td className="empty" colSpan={5}>Aucun conge.</td></tr> : leaves.map((l) => (
+            {leaves.length === 0 ? <tr><td className="empty" colSpan={5}>{t('noLeaves')}</td></tr> : leaves.map((l) => (
               <tr key={l.email + '|' + l.start + '|' + l.end}><td>{l.email}</td><td>{l.start}</td><td>{l.end}</td><td>{l.reason || '\u2014'}</td>
-                <td><button className="ghost-btn sm" onClick={() => onDelete({ email: l.email, start: l.start, end: l.end })}>Supprimer</button></td></tr>
+                <td><button className="ghost-btn sm" onClick={() => onDelete({ email: l.email, start: l.start, end: l.end })}>{t('delete')}</button></td></tr>
             ))}
           </tbody>
         </table>
@@ -1800,13 +1855,15 @@ function LeaveSection({ leaves, onAdd, onDelete }) {
 }
 
 function HolidaySection({ holidays, onAdd, onDelete }) {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   const [date, setDate] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleAdd = async () => {
-    if (!date) { setError('Saisissez la date.'); return; }
+    if (!date) { setError(t('addDateRequired')); return; }
     setLoading(true); setError('');
     await onAdd({ date, name: name.trim() });
     setLoading(false);
@@ -1814,20 +1871,20 @@ function HolidaySection({ holidays, onAdd, onDelete }) {
   };
 
   return (
-    <CollapsibleCard title="Jours feries" count={holidays.length + ' jour' + (holidays.length === 1 ? '' : 's')}>
+    <CollapsibleCard title={t('holidays')} count={holidays.length + ' ' + (language === 'en' ? 'days' : 'jours')}>
       <div className="emp-form">
-        <label className="range-field">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label className="range-field">Nom<input type="text" placeholder="Fete du travail" value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <button className="ghost-btn range-btn" onClick={handleAdd} disabled={loading}>{loading ? 'Ajout...' : 'Ajouter'}</button>
+        <label className="range-field">{t('holidayDate')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="range-field">{t('name')}<input type="text" placeholder={language === 'en' ? 'Labor Day' : 'Fête du travail'} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <button className="ghost-btn range-btn" onClick={handleAdd} disabled={loading}>{loading ? t('addLoading') : t('add')}</button>
       </div>
       {error && <p className="feedback error">{error}</p>}
       <div className="table-wrap emp-table">
         <table>
-          <thead><tr><th>Date</th><th>Nom</th><th></th></tr></thead>
+          <thead><tr><th>{t('date')}</th><th>{t('name')}</th><th></th></tr></thead>
           <tbody>
-            {holidays.length === 0 ? <tr><td className="empty" colSpan={3}>Aucun jour ferie.</td></tr> : holidays.map((h) => (
+            {holidays.length === 0 ? <tr><td className="empty" colSpan={3}>{t('noHolidays')}</td></tr> : holidays.map((h) => (
               <tr key={h.date}><td>{h.date}</td><td>{h.name}</td>
-                <td><button className="ghost-btn sm" onClick={() => onDelete({ date: h.date })}>Supprimer</button></td></tr>
+                <td><button className="ghost-btn sm" onClick={() => onDelete({ date: h.date })}>{t('delete')}</button></td></tr>
             ))}
           </tbody>
         </table>
@@ -1837,6 +1894,8 @@ function HolidaySection({ holidays, onAdd, onDelete }) {
 }
 
 function CorrectionSection({ onApply }) {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   const [email, setEmail] = useState('');
   const [date, setDate] = useState('');
   const [fixMode, setFixMode] = useState('set_out');
@@ -1847,34 +1906,34 @@ function CorrectionSection({ onApply }) {
   const [loading, setLoading] = useState(false);
 
   const handleApply = async () => {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError('Email invalide.'); return; }
-    if (!date) { setError('Saisissez la date.'); return; }
-    if (fixMode !== 'remove_last' && !outTime) { setError('Saisissez l\'heure de sortie.'); return; }
-    if (fixMode === 'add_pair' && !inTime) { setError('Saisissez l\'heure d\'entree.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) { setError(t('invalidEmail')); return; }
+    if (!date) { setError(t('addDateRequired')); return; }
+    if (fixMode !== 'remove_last' && !outTime) { setError(language === 'en' ? 'Enter the check-out time.' : 'Saisissez l\'heure de sortie.'); return; }
+    if (fixMode === 'add_pair' && !inTime) { setError(language === 'en' ? 'Enter the check-in time.' : 'Saisissez l\'heure d\'entrée.'); return; }
     setLoading(true); setError(''); setResult('');
     try {
       await onApply({ email: email.trim(), date, fixMode, inTime, out: outTime });
-      setResult('Correction appliquee.');
+      setResult(t('correctionApplied'));
     } catch (err) { setError(err.message); }
     setLoading(false);
   };
 
   return (
-    <CollapsibleCard title="Corrections de pointage">
-      <p className="hint">Corrigez un pointage oublie ou errone.</p>
+    <CollapsibleCard title={language === 'en' ? 'Attendance corrections' : 'Corrections de pointage'}>
+      <p className="hint">{t('applyCorrectionHint')}</p>
       <div className="emp-form">
-        <label className="range-field">Email<input type="email" placeholder="vous@entreprise.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="range-field">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label className="range-field">Correction
+        <label className="range-field">{t('email')}<input type="email" placeholder="you@school.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="range-field">{t('date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="range-field">{t('correction')}
           <select value={fixMode} onChange={(e) => setFixMode(e.target.value)}>
-            <option value="set_out">Sortie oubliee</option>
-            <option value="add_pair">Paire complete</option>
-            <option value="remove_last">Supprimer le dernier pointage</option>
+            <option value="set_out">{t('missedCheckout')}</option>
+            <option value="add_pair">{t('fullPair')}</option>
+            <option value="remove_last">{t('removeLastAttendance')}</option>
           </select>
         </label>
-        {fixMode === 'add_pair' && <label className="range-field">Entree (HH:MM)<input type="time" value={inTime} onChange={(e) => setInTime(e.target.value)} /></label>}
-        {fixMode !== 'remove_last' && <label className="range-field">Sortie (HH:MM)<input type="time" value={outTime} onChange={(e) => setOutTime(e.target.value)} /></label>}
-        <button className="ghost-btn range-btn" onClick={handleApply} disabled={loading}>{loading ? 'Application...' : 'Appliquer'}</button>
+        {fixMode === 'add_pair' && <label className="range-field">{t('checkIn')} (HH:MM)<input type="time" value={inTime} onChange={(e) => setInTime(e.target.value)} /></label>}
+        {fixMode !== 'remove_last' && <label className="range-field">{t('checkOut')} (HH:MM)<input type="time" value={outTime} onChange={(e) => setOutTime(e.target.value)} /></label>}
+        <button className="ghost-btn range-btn" onClick={handleApply} disabled={loading}>{loading ? t('applying') : t('apply')}</button>
       </div>
       {error && <p className="feedback error">{error}</p>}
       {result && <p className="hint">{result}</p>}

@@ -351,6 +351,7 @@ function provisionTenant_(payload, masterCfg, now, tz) {
   setSecret_('adminPin', tenantPin, tenant.getId());
   setSecret_('qrSecret', tenantQr, tenant.getId());
   setConfigValue_(tenant, 'appName', appName);
+  setConfigValue_(tenant, 'officeName', appName);
   setConfigValue_(tenant, 'adminEmail', adminEmail);
   var admins = tenant.getSheetByName(SHEET_ADMINS);
   if (admins) admins.appendRow([adminEmail, appName, Utilities.formatDate(now, tz, 'yyyy-MM-dd'), 'self-service']);
@@ -409,7 +410,7 @@ function ensureSheets_(ss) {
     var c = ss.insertSheet(SHEET_CFG);
     c.appendRow(['key', 'value']);
     c.appendRow(['appName', 'Liste Des Presences']);
-    c.appendRow(['officeName', 'Head Office']);
+    c.appendRow(['officeName', 'Mon ecole']);
     c.appendRow(['officeLat', '5.6037168']);
     c.appendRow(['officeLng', '-0.1869644']);
     c.appendRow(['radiusMeters', '150']);
@@ -444,8 +445,8 @@ function ensureSheets_(ss) {
   }
   if (!ss.getSheetByName(SHEET_EMPLOYEES)) {
     var e = ss.insertSheet(SHEET_EMPLOYEES);
-    e.appendRow(['Name', 'Email', 'Department', 'Created', 'ShiftStart', 'ShiftEnd', 'Role', 'Phone', 'BirthDate', 'Photo', 'Code']);
-    e.getRange('A1:K1').setFontWeight('bold');
+    e.appendRow(['Name', 'Email', 'Department', 'Created', 'ShiftStart', 'ShiftEnd', 'Role', 'Phone', 'BirthDate', 'Photo', 'Code', 'StaffID', 'Subjects', 'Classes', 'Contract']);
+    e.getRange('A1:O1').setFontWeight('bold');
   }
   if (!ss.getSheetByName(SHEET_OFFICES)) {
     var o = ss.insertSheet(SHEET_OFFICES);
@@ -484,6 +485,7 @@ function ensureSheets_(ss) {
   }
   migrateAttendanceSheet_(ss);
   migrateEmployeesSheet_(ss);
+  ensureEmployeeBioCols_(ss.getSheetByName(SHEET_EMPLOYEES));
   ensureEmployeeCodes_(ss);
 }
 
@@ -538,7 +540,7 @@ function getConfig_(ss) {
     }
   }
   cfg.appName = cfg.appName || 'Liste Des Presences';
-  cfg.officeName = cfg.officeName || 'Head Office';
+  cfg.officeName = cfg.officeName || 'Mon ecole';
   cfg.adminEmail = cfg.adminEmail || '';
   cfg.lateAfter = cfg.lateAfter || '08:30';
   cfg.officeLat = Number(cfg.officeLat);
@@ -1059,9 +1061,19 @@ function adminData_(payload, cfg, now, tz, ss) {
 
   var people = aggregatePeople_(report.pairs, staff, onSite, checkedInSet, onBreakSet);
 
+  var staffByEmail = {};
+  for (var sb = 0; sb < staff.length; sb++) staffByEmail[staff[sb].email] = staff[sb];
+
   /* Count approved-leave days per person inside the selected range. */
   for (var p = 0; p < people.length; p++) {
     var person = people[p];
+    var roster = staffByEmail[person.email];
+    if (roster) {
+      person.staffId = roster.staffId || '';
+      person.subjects = roster.subjects || '';
+      person.classes = roster.classes || '';
+      person.contract = roster.contract || '';
+    }
     person.leaveDays = 0;
     for (var lv = 0; lv < leaves.length; lv++) {
       if (leaves[lv].email !== person.email) continue;
@@ -1125,11 +1137,20 @@ function expectedStaff_(ss) {
   var emp = ss.getSheetByName(SHEET_EMPLOYEES);
   if (emp) {
     var rows = emp.getDataRange().getValues();
+    var c = employeeColumns_(emp);
     for (var i = 1; i < rows.length; i++) {
-      var email = String(rows[i][1] || '').trim().toLowerCase();
+      var email = String(rows[i][c.email < 0 ? 1 : c.email] || '').trim().toLowerCase();
       if (!email || seen[email]) continue;
       seen[email] = 1;
-      out.push({ name: String(rows[i][0] || ''), email: email, department: String(rows[i][2] || '') });
+      out.push({
+        name: String(rows[i][c.name < 0 ? 0 : c.name] || ''),
+        email: email,
+        department: String(rows[i][c.department < 0 ? 2 : c.department] || ''),
+        staffId: String(rows[i][c.staffId] || ''),
+        subjects: String(rows[i][c.subjects] || ''),
+        classes: String(rows[i][c.classes] || ''),
+        contract: String(rows[i][c.contract] || '')
+      });
     }
   }
   var roster = ss.getSheetByName(SHEET_ROSTER);
@@ -1514,7 +1535,7 @@ function weekData_(payload, cfg, now, tz, ss) {
  * Missing columns resolve to -1 so readers fall back to ''/existing values.
  */
 function employeeColumns_(sheet) {
-  var cols = { name: -1, email: -1, department: -1, created: -1, shiftStart: -1, shiftEnd: -1, role: -1, phone: -1, birth: -1, photo: -1, code: -1 };
+  var cols = { name: -1, email: -1, department: -1, created: -1, shiftStart: -1, shiftEnd: -1, role: -1, phone: -1, birth: -1, photo: -1, code: -1, staffId: -1, subjects: -1, classes: -1, contract: -1 };
   if (!sheet) return cols;
   var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   for (var i = 0; i < header.length; i++) {
@@ -1530,6 +1551,10 @@ function employeeColumns_(sheet) {
       case 'birthdate': cols.birth = i; break;
       case 'photo': cols.photo = i; break;
       case 'code': cols.code = i; break;
+      case 'staffid': cols.staffId = i; break;
+      case 'subjects': cols.subjects = i; break;
+      case 'classes': cols.classes = i; break;
+      case 'contract': cols.contract = i; break;
     }
   }
   return cols;
@@ -1604,6 +1629,10 @@ function employeesData_(payload, cfg, now, tz, ss) {
         phone: String(rows[i][c.phone] || ''),
         birth: String(rows[i][c.birth] || ''),
         photo: String(rows[i][c.photo] || ''),
+        staffId: String(rows[i][c.staffId] || ''),
+        subjects: String(rows[i][c.subjects] || ''),
+        classes: String(rows[i][c.classes] || ''),
+        contract: String(rows[i][c.contract] || ''),
         code: ''
       });
     }
@@ -1631,6 +1660,10 @@ function employeeAdd_(payload, cfg, now, tz, ss) {
   var phone = safeCell_(String(payload.phone || '').trim());
   var birth = safeCell_(String(payload.birth || '').trim());
   var photo = normalizePhoto_(payload.photo);
+  var staffId = safeCell_(String(payload.staffId || '').trim());
+  var subjects = safeCell_(String(payload.subjects || '').trim());
+  var classes = safeCell_(String(payload.classes || '').trim());
+  var contract = safeCell_(String(payload.contract || '').trim());
   var code = normEmployeeCode_(payload.code);
   if (String(payload.code || '').trim() && !code) return error_('Code must be exactly 6 digits.');
 
@@ -1639,6 +1672,7 @@ function employeeAdd_(payload, cfg, now, tz, ss) {
   var c = employeeColumns_(sheet);
   var rows = sheet.getDataRange().getValues();
   var maps = collectCodeMaps_(rows, c);
+  if (staffIdInUse_(rows, c, staffId, email)) return error_('Ce matricule est déjà utilisé par un autre enseignant.');
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][c.email < 0 ? 1 : c.email] || '').trim().toLowerCase() === email) {
       var existingCode = String(rows[i][c.code < 0 ? 10 : c.code] || '').trim();
@@ -1652,11 +1686,15 @@ function employeeAdd_(payload, cfg, now, tz, ss) {
       row[c.phone < 0 ? 7 : c.phone] = phone;
       row[c.birth < 0 ? 8 : c.birth] = birth;
       row[c.photo < 0 ? 9 : c.photo] = photo;
+      row[c.staffId < 0 ? 11 : c.staffId] = staffId;
+      row[c.subjects < 0 ? 12 : c.subjects] = subjects;
+      row[c.classes < 0 ? 13 : c.classes] = classes;
+      row[c.contract < 0 ? 14 : c.contract] = contract;
       var chosen = code || generateUniqueEmployeeCode_(ss, maps);
       if (!code && !plainCodeInUse_(ss, maps, chosen)) maps.plain[chosen] = true;
       row[c.code < 0 ? 10 : c.code] = codeHash_(ss, chosen);
       writeEmployeeRow_(sheet, i + 1, row);
-      return { ok: true, employee: { name: name, email: email, department: department, role: role, phone: phone, birth: birth, photo: photo, code: chosen } };
+      return { ok: true, employee: { name: name, email: email, department: department, role: role, phone: phone, birth: birth, photo: photo, staffId: staffId, subjects: subjects, classes: classes, contract: contract, code: chosen } };
     }
   }
   if (code && plainCodeInUse_(ss, maps, code)) return error_('This code is already used by another employee.');
@@ -1665,12 +1703,16 @@ function employeeAdd_(payload, cfg, now, tz, ss) {
   row[c.phone < 0 ? 7 : c.phone] = phone;
   row[c.birth < 0 ? 8 : c.birth] = birth;
   row[c.photo < 0 ? 9 : c.photo] = photo;
+  row[c.staffId < 0 ? 11 : c.staffId] = staffId;
+  row[c.subjects < 0 ? 12 : c.subjects] = subjects;
+  row[c.classes < 0 ? 13 : c.classes] = classes;
+  row[c.contract < 0 ? 14 : c.contract] = contract;
   var chosen2 = code || generateUniqueEmployeeCode_(ss, maps);
   row[c.code < 0 ? 10 : c.code] = codeHash_(ss, chosen2);
   if (shiftStart) row[c.shiftStart < 0 ? 4 : c.shiftStart] = shiftStart;
   if (shiftEnd) row[c.shiftEnd < 0 ? 5 : c.shiftEnd] = shiftEnd;
-  sheet.appendRow(padRow_(row, Math.max(11, c.role < 0 ? 6 : 10)));
-  return { ok: true, employee: { name: name, email: email, department: department, role: role, phone: phone, birth: birth, photo: photo, code: chosen2 } };
+  sheet.appendRow(padRow_(row, Math.max(11, sheet.getLastColumn(), row.length)));
+  return { ok: true, employee: { name: name, email: email, department: department, role: role, phone: phone, birth: birth, photo: photo, staffId: staffId, subjects: subjects, classes: classes, contract: contract, code: chosen2 } };
 }
 
 /** Update bio/photo (+ optional shift times) for an existing employee row. */
@@ -1697,6 +1739,14 @@ function employeeBioUpdate_(payload, cfg, now, tz, ss) {
     if (payload.photo !== undefined) row[c.photo < 0 ? 9 : c.photo] = normalizePhoto_(payload.photo);
     if (payload.shiftStart !== undefined) row[c.shiftStart < 0 ? 4 : c.shiftStart] = normShiftTime_(payload.shiftStart);
     if (payload.shiftEnd !== undefined) row[c.shiftEnd < 0 ? 5 : c.shiftEnd] = normShiftTime_(payload.shiftEnd);
+    if (payload.staffId !== undefined) {
+      var newStaffId = safeCell_(String(payload.staffId || '').trim());
+      if (newStaffId && staffIdInUse_(rows, c, newStaffId, email)) return error_('Ce matricule est déjà utilisé par un autre enseignant.');
+      row[c.staffId < 0 ? 11 : c.staffId] = newStaffId;
+    }
+    if (payload.subjects !== undefined) row[c.subjects < 0 ? 12 : c.subjects] = safeCell_(String(payload.subjects || '').trim());
+    if (payload.classes !== undefined) row[c.classes < 0 ? 13 : c.classes] = safeCell_(String(payload.classes || '').trim());
+    if (payload.contract !== undefined) row[c.contract < 0 ? 14 : c.contract] = safeCell_(String(payload.contract || '').trim());
     if (payload.code !== undefined) {
       var existingCode = String(rows[i][c.code < 0 ? 10 : c.code] || '').trim();
       var newCode = normEmployeeCode_(payload.code);
@@ -1727,6 +1777,10 @@ function ensureEmployeeBioCols_(sheet) {
   if (!headersContains_(headers, 'ShiftStart')) add.push('ShiftStart');
   if (!headersContains_(headers, 'ShiftEnd')) add.push('ShiftEnd');
   if (!headersContains_(headers, 'Code')) add.push('Code');
+  if (!headersContains_(headers, 'StaffID')) add.push('StaffID');
+  if (!headersContains_(headers, 'Subjects')) add.push('Subjects');
+  if (!headersContains_(headers, 'Classes')) add.push('Classes');
+  if (!headersContains_(headers, 'Contract')) add.push('Contract');
   if (!add.length) return;
   var start = last + 1;
   for (var i = 0; i < add.length; i++) {
@@ -1744,8 +1798,20 @@ function padRow_(row, width) {
   return row;
 }
 function writeEmployeeRow_(sheet, r, row) {
-  var width = Math.max(11, row.length);
+  var width = Math.max(11, sheet.getLastColumn(), row.length);
   sheet.getRange(r, 1, 1, width).setValues([padRow_(row, width)]);
+}
+/** True when a staff ID is already held by another row (blank IDs are ignored). */
+function staffIdInUse_(rows, c, staffId, exceptEmail) {
+  var id = String(staffId || '').trim().toLowerCase();
+  if (!id || !c || c.staffId < 0) return false;
+  var skip = String(exceptEmail || '').trim().toLowerCase();
+  for (var i = 1; i < rows.length; i++) {
+    var email = String(rows[i][c.email < 0 ? 1 : c.email] || '').trim().toLowerCase();
+    if (skip && email === skip) continue;
+    if (String(rows[i][c.staffId] || '').trim().toLowerCase() === id) return true;
+  }
+  return false;
 }
 /** Validate employee code format (exactly 6 digits) or return '' when invalid. */
 function normEmployeeCode_(v) {

@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { cameraContextError, describeCameraError } from '../../media';
+import { useApp } from '../../hooks/useApp';
+import { translate } from '../../i18n';
 
 const JSQR_URL = '/jsQR.min.js';
 
@@ -26,6 +28,8 @@ function loadJsQR() {
 }
 
 export default function ScannerModal({ isOpen, onClose, onScan }) {
+  const { language } = useApp();
+  const t = (key) => translate(language, key);
   const [manualInput, setManualInput] = useState('');
   const [cameraError, setCameraError] = useState('');
   const videoRef = useRef(null);
@@ -58,7 +62,7 @@ export default function ScannerModal({ isOpen, onClose, onScan }) {
     try {
       await loadJsQR();
     } catch {
-      setCameraError("Le scanner QR n'a pas pu se charger (verifiez votre connexion).");
+      setCameraError(language === 'en' ? 'The QR scanner could not load. Check your connection.' : "Le scanner QR n'a pas pu se charger (verifiez votre connexion).");
       return;
     }
 
@@ -98,7 +102,7 @@ export default function ScannerModal({ isOpen, onClose, onScan }) {
     } catch (err) {
       setCameraError(describeCameraError(err));
     }
-  }, [stopCamera]);
+  }, [stopCamera, language]);
 
   useEffect(() => {
     if (isOpen) {
@@ -116,22 +120,22 @@ export default function ScannerModal({ isOpen, onClose, onScan }) {
   };
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Scanner le QR du bureau">
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('scannerTitle')}>
       <div className="modal-card card scan-card">
         <div className="modal-head">
           <span className="brand-mark sm" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           </span>
           <div>
-            <h3>Scanner le QR du bureau</h3>
-            <p className="muted">Centre le QR code dans le cadre</p>
+            <h3>{t('scannerTitle')}</h3>
+            <p className="muted">{language === 'en' ? 'Center the QR code in the frame' : 'Centre le QR code dans le cadre'}</p>
           </div>
         </div>
         {cameraError ? (
           <div className="cam-error">
             <p className="cam-error-msg">{cameraError}</p>
-            <button type="button" className="ghost-btn" onClick={startCamera}>Reessayer la camera</button>
-            <p className="hint">Camera ne fonctionne pas? Saisissez le code manuellement ci-dessous.</p>
+            <button type="button" className="ghost-btn" onClick={startCamera}>{language === 'en' ? 'Retry camera' : 'Réessayer la caméra'}</button>
+            <p className="hint">{language === 'en' ? 'Camera not working? Enter the code manually below.' : 'Caméra ne fonctionne pas ? Saisissez le code manuellement ci-dessous.'}</p>
           </div>
         ) : (
           <div className="scan-frame">
@@ -144,13 +148,13 @@ export default function ScannerModal({ isOpen, onClose, onScan }) {
           </div>
         )}
         <details>
-          <summary>Camera ne fonctionne pas? Saisissez le code manuellement</summary>
+          <summary>{language === 'en' ? 'Camera not working? Enter the code manually' : 'Caméra ne fonctionne pas ? Saisissez le code manuellement'}</summary>
           <div className="manual-row">
-            <input type="text" placeholder="Collez le contenu du QR" value={manualInput} onChange={(e) => setManualInput(e.target.value)} />
-            <button className="ghost-btn" type="button" onClick={handleManual}>Utiliser</button>
+            <input type="text" placeholder={language === 'en' ? 'Paste the QR contents' : 'Collez le contenu du QR'} value={manualInput} onChange={(e) => setManualInput(e.target.value)} />
+            <button className="ghost-btn" type="button" onClick={handleManual}>{language === 'en' ? 'Use code' : 'Utiliser'}</button>
           </div>
         </details>
-        <button className="ghost-btn" type="button" onClick={() => { stopCamera(); onClose(); }}>Annuler</button>
+        <button className="ghost-btn" type="button" onClick={() => { stopCamera(); onClose(); }}>{t('cancel')}</button>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, memo } from 'react';
 import { useApp } from '../../hooks/useApp';
 import { avatarHue, todayStr } from '../../utils';
+import { translate } from '../../i18n';
 
 const RING_CIRC = 2 * Math.PI * 35;
 
@@ -25,7 +26,8 @@ function computeStreak(week) {
 }
 
 export default memo(function StatusCard() {
-  const { profile, status, week } = useApp();
+  const { profile, status, week, language } = useApp();
+  const t = (key) => translate(language, key);
   const [elapsed, setElapsed] = useState('0h 0m 0s');
   const [ringPct, setRingPct] = useState(0);
   const intervalRef = useRef(null);
@@ -70,23 +72,23 @@ export default memo(function StatusCard() {
 
   let label, sub, time, avatarText;
   if (!profile) {
-    avatarText = '?'; label = 'Bienvenue'; sub = 'Définissez votre nom et email pour commencer.';
+    avatarText = '?'; label = t('welcome'); sub = t('setNameEmail');
     time = '--:--';
   } else if (onBreakNow) {
-    avatarText = 'PAUSE'; label = 'En pause';
-    sub = 'Profitez de votre pause. Scannez le QR (ou appuyez sur Reprendre) pour reprendre.';
+    avatarText = language === 'en' ? 'BREAK' : 'PAUSE'; label = t('onBreak');
+    sub = t('enjoyBreak');
     time = status.time;
   } else if (act === 'Check-in' || act === 'Break-in') {
-    avatarText = 'ENTREE'; label = 'Pointé';
-    sub = status.office ? 'À ' + status.office + '. Passez une bonne journée.' : 'Passez une bonne journée au bureau.';
+    avatarText = language === 'en' ? 'IN' : 'ENTRÉE'; label = t('checkedIn');
+    sub = status.office ? (language === 'en' ? 'At ' : 'À ') + status.office + '. ' + t('haveGoodDay') : t('haveGoodDay');
     time = status.time;
   } else if (isCheckedOut) {
-    avatarText = 'SORTIE'; label = 'Sorti';
-    sub = status.office ? 'De ' + status.office + '. Vous pouvez pointer à nouveau plus tard.' : 'Vous pouvez pointer à nouveau plus tard aujourd\'hui.';
+    avatarText = language === 'en' ? 'OUT' : 'SORTIE'; label = t('checkedOut');
+    sub = status.office ? (language === 'en' ? 'From ' : 'De ') + status.office + '. ' + t('checkInAgainLater') : t('checkInAgainLater');
     time = status.time;
   } else {
-    avatarText = 'SORTIE'; label = 'Non pointé';
-    sub = 'Scannez le QR du bureau à l\'entrée.';
+    avatarText = language === 'en' ? 'OUT' : 'SORTIE'; label = t('notCheckedIn');
+    sub = t('scanSchoolQr');
     time = '--:--';
   }
 
@@ -110,13 +112,13 @@ export default memo(function StatusCard() {
         <div className="status-label-row">
           <div className="status-label">{label}</div>
           {lateToday && (
-            <span className="late-badge" title="Vous avez pointé après 08:30">
+            <span className="late-badge" title={language === 'en' ? 'You checked in after 08:30' : 'Vous avez pointé après 08:30'}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-              En retard
+              {t('late')}
             </span>
           )}
           {streak >= 2 && (
-            <span className="streak-badge" title="Jours de présence consécutifs">
+            <span className="streak-badge" title={t('dayStreakTitle')}>
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/></svg>
               <span>{streak}</span>&nbsp;j
             </span>
@@ -129,7 +131,7 @@ export default memo(function StatusCard() {
         <span className="status-dot" aria-hidden="true"></span>
         {checkedIn && (
           <div className="elapsed-wrap">
-            <span className="elapsed-label">Durée</span>
+            <span className="elapsed-label">{t('duration')}</span>
             <span className="elapsed-timer">{elapsed}</span>
           </div>
         )}

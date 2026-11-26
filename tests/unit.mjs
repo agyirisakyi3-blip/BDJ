@@ -115,5 +115,27 @@ check('Attendance menu exposes backups', gs.includes("'Enable daily backups (03:
 const manifest = JSON.parse(readFileSync(new URL('appsscript/appsscript.json', ROOT), 'utf8'));
 check('Manifest grants Drive access for backups', (manifest.oauthScopes || []).includes('https://www.googleapis.com/auth/drive'));
 
+/* ---------- teacher roster fields (Code.gs) ---------- */
+const employeeColumns_ = new Function(extract('employeeColumns_') + '; return employeeColumns_;')();
+const rosterHeader = ['Name', 'Email', 'Department', 'Created', 'ShiftStart', 'ShiftEnd', 'Role', 'Phone', 'BirthDate', 'Photo', 'Code', 'StaffID', 'Subjects', 'Classes', 'Contract'];
+const fakeSheet = { getLastColumn: () => rosterHeader.length, getRange: () => ({ getValues: () => [rosterHeader] }) };
+const cols = employeeColumns_(fakeSheet);
+check('employeeColumns_ maps teacher fields', cols.staffId === 11 && cols.subjects === 12 && cols.classes === 13 && cols.contract === 14);
+check('Employees schema includes teacher columns', gs.includes("'StaffID', 'Subjects', 'Classes', 'Contract'"));
+check('Teacher fields are stored on add/update',
+  gs.includes('row[c.staffId < 0 ? 11 : c.staffId] = staffId') &&
+  gs.includes('row[c.subjects < 0 ? 12 : c.subjects] = subjects') &&
+  gs.includes('row[c.classes < 0 ? 13 : c.classes] = classes') &&
+  gs.includes('row[c.contract < 0 ? 14 : c.contract] = contract'));
+check('Employee payloads return teacher fields',
+  gs.includes('staffId: staffId') && gs.includes('subjects: subjects') && gs.includes('classes: classes') && gs.includes('contract: contract'));
+const staffIdInUse_ = new Function(extract('staffIdInUse_') + '; return staffIdInUse_;')();
+const c2 = { email: 1, staffId: 2 };
+const rows2 = [['Name', 'Email', 'StaffID'], ['A', 'a@x.z', 'MAT-1'], ['B', 'b@x.z', '']];
+check('staffIdInUse_ detects duplicates case-insensitively', staffIdInUse_(rows2, c2, 'mat-1', '') === true);
+check('staffIdInUse_ lets a person keep their own ID', staffIdInUse_(rows2, c2, 'MAT-1', 'a@x.z') === false);
+check('staffIdInUse_ ignores blank IDs', staffIdInUse_(rows2, c2, '', '') === false);
+check('New schools use their name as the site name', /setConfigValue_\(tenant, 'officeName', appName\)/.test(gs));
+
 console.log(`\n${passCount} passed, ${failCount} failed`);
 process.exit(failCount ? 1 : 0);
