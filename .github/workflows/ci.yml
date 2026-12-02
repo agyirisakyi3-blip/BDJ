@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -41,7 +41,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -49,6 +49,9 @@ jobs:
         run: |
           npm --prefix frontend ci
           npm ci
+
+      - name: Ensure Puppeteer Chrome is installed
+        run: npx puppeteer browsers install chrome
 
       - name: Build (production)
         run: npm run build

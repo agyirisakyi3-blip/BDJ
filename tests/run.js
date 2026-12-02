@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -63,6 +64,27 @@ async function newPage(browser, attempts = 3) {
     }
   }
   throw lastErr;
+}
+
+/* Prefer an explicit Chrome path, then Puppeteer's bundled browser. On Windows,
+   Application Control can block newly downloaded browsers in the user cache, so
+   fall back to an installed Chrome before giving up. */
+async function launchBrowser() {
+  const args = ['--no-sandbox', '--disable-setuid-sandbox'];
+  const configured = process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH;
+  if (configured) return puppeteer.launch({ headless: true, executablePath: configured, args });
+  try {
+    return await puppeteer.launch({ headless: true, args });
+  } catch (err) {
+    if (process.platform !== 'win32' || !/spawn UNKNOWN/i.test(err.message)) throw err;
+    const candidates = [
+      join(process.env.PROGRAMFILES || '', 'Google/Chrome/Application/chrome.exe'),
+      join(process.env['PROGRAMFILES(X86)'] || '', 'Google/Chrome/Application/chrome.exe'),
+      join(process.env.LOCALAPPDATA || '', 'Google/Chrome/Application/chrome.exe'),
+    ].filter((p) => p && existsSync(p));
+    if (!candidates.length) throw err;
+    return puppeteer.launch({ headless: true, executablePath: candidates[0], args });
+  }
 }
 
 async function withPage(browser, label, fn) {
@@ -325,7 +347,7 @@ async function run(browser) {
 
   try {
     if (server) await waitForServer(BASE);
-    const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    const browser = await launchBrowser();
     try {
       await run(browser);
     } finally {
