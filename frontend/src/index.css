@@ -61,6 +61,12 @@
 :root[data-theme="light"] .ghost-btn.danger-text { color: #dc2626; border-color: rgba(220, 38, 38, 0.4); background: rgba(220, 38, 38, 0.06); }
 :root[data-theme="light"] .icon-btn:hover,
 :root[data-theme="light"] .ghost-btn:hover { background: rgba(15, 23, 42, 0.08); }
+/* The home top bar goes light with the theme; keep the EN/FR chip readable.
+   Landing and employee/signup login cards stay dark, so they keep the defaults. */
+:root[data-theme="light"] .topbar .language-switch {
+  --ls-fg: #334155;
+  --ls-bg: rgba(15, 23, 42, 0.04);
+}
 
 :root[data-theme="light"] .card { box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.8); }
 
@@ -281,12 +287,15 @@ button, a, input, select, textarea, summary {
 }
 
 .language-switch {
+  --ls-fg: #e2e8f0;
+  --ls-bg: rgba(255, 255, 255, 0.05);
+  --ls-border: var(--stroke);
   height: 44px;
   min-width: 44px;
-  border: 1px solid var(--stroke);
+  border: 1px solid var(--ls-border);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #e2e8f0;
+  background: var(--ls-bg);
+  color: var(--ls-fg);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.5px;
@@ -2373,6 +2382,15 @@ html[data-theme] body.admin-view .live-dot { box-shadow: 0 0 0 3px rgba(16, 185,
 html[data-theme] body.admin-view .live-toggle input:checked ~ span { color: var(--accent); }
 html[data-theme] body.admin-view .icon-btn { background: var(--surface); border-color: var(--stroke-strong); color: var(--text); }
 html[data-theme] body.admin-view .icon-btn:hover { background: var(--accent-soft); color: var(--accent); }
+html[data-theme] body.admin-view .language-switch {
+  --ls-fg: var(--text);
+  --ls-bg: var(--surface);
+  --ls-border: var(--stroke-strong);
+}
+html[data-theme] body.admin-view .language-switch:hover {
+  --ls-fg: var(--accent);
+  --ls-bg: var(--accent-soft);
+}
 
 /* 3) Base text, forms and tables forced light */
 html[data-theme] body.admin-view .card h3,

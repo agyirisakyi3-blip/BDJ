@@ -1,111 +1,131 @@
 name: CD - Deploy Production
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: deploy-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 jobs:
   deploy-backend:
     name: Deploy Apps Script backend (clasp)
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-    env:
-      clasp_config_project: .clasp.json
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Check clasp credentials
-        id: creds
+      - name: Require deploy credentials
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          DEPLOY_ID: ${{ vars.APPS_SCRIPT_DEPLOY_ID }}
         run: |
           if [ -z "$CLASPRC_JSON" ]; then
-            echo "CLASPRC_JSON not configured - skipping backend deploy"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::error::CLASPRC_JSON secret is required for the backend deploy."
+            exit 1
+          fi
+          if [ -z "$DEPLOY_ID" ]; then
+            echo "::error::APPS_SCRIPT_DEPLOY_ID repository variable is required for the backend deploy."
+            exit 1
           fi
 
       - name: Install clasp
-        if: steps.creds.outputs.skip != 'true'
-        run: npm install -g @google/clasp
+        run: npm install --global @google/clasp@3.4.1
 
       - name: Restore clasp credentials
-        if: steps.creds.outputs.skip != 'true'
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
         run: |
           echo "$CLASPRC_JSON" | base64 -d > "$HOME/.clasprc.json"
           chmod 600 "$HOME/.clasprc.json"
-        env:
-          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
 
       - name: Push code to Apps Script project
-        if: steps.creds.outputs.skip != 'true'
-        run: clasp push -f -P .clasp.json
+        run: clasp push -f
 
       - name: Create new deployment version
         id: version
-        if: steps.creds.outputs.skip != 'true'
         run: |
-          OUT=$(clasp version -P .clasp.json "CI deploy ${GITHUB_SHA}")
+          OUT=$(clasp version "CI deploy ${{ github.event.workflow_run.head_sha }}")
           echo "$OUT"
           echo "version=$(printf '%s' "$OUT" | grep -oE '[0-9]+' | tail -1)" >> "$GITHUB_OUTPUT"
 
       - name: Point production deployment at the new version
-        if: steps.creds.outputs.skip != 'true'
+        env:
+          DEPLOY_ID: ${{ vars.APPS_SCRIPT_DEPLOY_ID }}
         run: |
-          clasp deploy -P .clasp.json \
-            -i "${{ vars.APPS_SCRIPT_DEPLOY_ID || 'AKfycbzo9vVXXha0KA-qu9Bt4OVl0YdJUJRX6blG6qfQtyU8qHJKdE5LlNMErWsIJGmQJHyH_Q' }}" \
+          clasp deploy \
+            -i "$DEPLOY_ID" \
             -V "${{ steps.version.outputs.version }}" \
-            -d "CI deploy ${GITHUB_SHA}"
+            -d "CI deploy ${{ github.event.workflow_run.head_sha }}"
 
       - name: Verify deployments
-        if: steps.creds.outputs.skip != 'true'
-        run: clasp deployments -P .clasp.json
+        run: clasp deployments
 
   deploy-frontend:
     name: Deploy frontend to Vercel
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: team_Zh8eIwDwXe9zypGZ0uvzPyBc
       VERCEL_PROJECT_ID: prj_CJSKanTAIPzhr1EfHgSk5glqkk7m
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Check Vercel token
-        id: creds
+      - name: Require deploy credentials
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then
-            echo "VERCEL_TOKEN not configured - skipping frontend deploy"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::error::VERCEL_TOKEN secret is required for the frontend deploy."
+            exit 1
           fi
 
       - name: Install Vercel CLI
-        if: steps.creds.outputs.skip != 'true'
-        run: npm install --global vercel@latest
+        run: npm install --global vercel@68.2.0
 
       - name: Pull Vercel environment
-        if: steps.creds.outputs.skip != 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel pull --yes --environment=production
 
+      - name: Require VITE_API_URL in the production environment
+        run: |
+          ENV_FILE=.vercel/.env.production.local
+          if [ ! -f "$ENV_FILE" ] || ! grep -q '^VITE_API_URL=' "$ENV_FILE"; then
+            echo "::error::VITE_API_URL must be set in the Vercel production environment."
+            exit 1
+          fi
+          if grep -q 'YOUR_SCRIPT_ID' "$ENV_FILE"; then
+            echo "::error::VITE_API_URL still contains the placeholder YOUR_SCRIPT_ID."
+            exit 1
+          fi
+
       - name: Build (production)
-        if: steps.creds.outputs.skip != 'true'
         run: vercel build --prod
 
       - name: Deploy to Vercel
-        if: steps.creds.outputs.skip != 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel deploy --prebuilt --prod

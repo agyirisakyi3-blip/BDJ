@@ -257,7 +257,10 @@ function handleRequest_(e) {
     }
     return json_(error_('Unknown action: ' + action));
   } catch (err) {
-    return json_(error_('Server error: ' + err));
+    try {
+      Logger.log('Unhandled error for action ' + action + ': ' + err + '\n' + (err && err.stack ? err.stack : ''));
+    } catch (logErr) {}
+    return json_(error_('Something went wrong. Please try again.'));
   }
 }
 
@@ -338,8 +341,18 @@ function provisionTenant_(payload, masterCfg, now, tz) {
     return error_('Tenant code already exists: ' + code);
   }
   if (!writeBudget_('provq:self-service', 10, 3600000)) {
-    logAudit_(SpreadsheetApp.getActiveSpreadsheet(), '', 'Tenant creation rate limit hit', 'QUOTA_PROVISION', now, tz);
+    logAudit_(SpreadsheetApp.getActiveSpreadsheet(), adminEmail, 'Tenant creation rate limit hit', 'QUOTA_PROVISION', now, tz);
     return error_('Too many tenants created this hour. Try again later.');
+  }
+  if (!writeBudget_('provq:email:' + adminEmail, 1, 3600000)) {
+    logAudit_(SpreadsheetApp.getActiveSpreadsheet(), adminEmail, 'Tenant creation email rate limit hit', 'QUOTA_PROVISION', now, tz);
+    return error_('This email already created an organization this hour. Try again later.');
+  }
+  var maxTenants = Number(masterCfg.maxTenants || 100);
+  if (!isFinite(maxTenants) || maxTenants < 1) maxTenants = 100;
+  if (Object.keys(allTenants_()).length >= maxTenants) {
+    logAudit_(SpreadsheetApp.getActiveSpreadsheet(), adminEmail, 'Tenant cap reached', 'QUOTA_PROVISION', now, tz);
+    return error_('This deployment has reached its organization limit. Contact the administrator.');
   }
 
   var appName = safeCell_(String(payload.appName || '').trim() || code);
@@ -414,6 +427,9 @@ function ensureSheets_(ss) {
     c.appendRow(['officeLat', '5.6037168']);
     c.appendRow(['officeLng', '-0.1869644']);
     c.appendRow(['radiusMeters', '150']);
+    c.appendRow(['maxAccuracyM', '200']);
+    c.appendRow(['maxMoveKmh', '300']);
+    c.appendRow(['coordReuseBlock', 'true']);
     c.appendRow(['qrSecret', 'ATT' + randomToken_()]);
     c.appendRow(['adminPin', 'PIN' + randomToken_().slice(0, 6)]);
     c.appendRow(['adminEmail', '']);
@@ -545,7 +561,11 @@ function getConfig_(ss) {
   cfg.lateAfter = cfg.lateAfter || '08:30';
   cfg.officeLat = Number(cfg.officeLat);
   cfg.officeLng = Number(cfg.officeLng);
-  cfg.radiusMeters = Number(cfg.radiusMeters);
+  cfg.radiusMeters = Number(cfg.radiusMeters || 150);
+  cfg.maxAccuracyM = Number(cfg.maxAccuracyM || 200);
+  cfg.maxMoveKmh = Number(cfg.maxMoveKmh || 300);
+  var coordReuse = String(cfg.coordReuseBlock == null ? 'true' : cfg.coordReuseBlock).toLowerCase();
+  cfg.coordReuseBlock = !(coordReuse === 'off' || coordReuse === 'false' || coordReuse === 'no' || coordReuse === '0');
   cfg.minScanIntervalSec = Number(cfg.minScanIntervalSec || 60);
   cfg.replayMaxAgeMs = Number(cfg.replayMaxAgeMs || 300000);
   cfg.pinMaxAttempts = Number(cfg.pinMaxAttempts || 5);
@@ -665,15 +685,15 @@ function getOffices_(ss, cfg) {
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i];
       var token = String(r[1] || '').trim();
-      var lat = Number(r[2]);
-      var lng = Number(r[3]);
-      if (!token || isNaN(lat) || isNaN(lng)) continue;
+      var lat = coordNum_(r[2]);
+      var lng = coordNum_(r[3]);
+      if (!token || lat === null || lng === null) continue;
       offices.push({
         name: String(r[0] || 'Office'),
         token: token,
         lat: lat,
         lng: lng,
-        radius: Number(r[4] || cfg.radiusMeters)
+        radius: Number(r[4] || cfg.radiusMeters || 150)
       });
     }
   }
@@ -683,7 +703,7 @@ function getOffices_(ss, cfg) {
       token: String(cfg.qrSecret),
       lat: cfg.officeLat,
       lng: cfg.officeLng,
-      radius: cfg.radiusMeters
+      radius: cfg.radiusMeters || 150
     });
   }
   return offices;
@@ -698,6 +718,115 @@ function haversineM_(lat1, lng1, lat2, lng2) {
           Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
           Math.sin(dLng / 2) * Math.sin(dLng / 2);
   return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/** Parse a coordinate from a sheet cell or request body. Blank is null; 0 is valid. */
+function coordNum_(value) {
+  if (value === null || value === undefined) return null;
+  var text = String(value).trim();
+  if (!text) return null;
+  var n = Number(text);
+  return isFinite(n) ? n : null;
+}
+
+/** Whether a GPS fix is accurate enough to trust. */
+function gpsAccuracyOk_(accuracy, maxAccuracyM) {
+  var a = Number(accuracy);
+  var max = Number(maxAccuracyM);
+  if (!isFinite(max) || max <= 0) max = 200;
+  return isFinite(a) && a > 0 && a <= max;
+}
+
+/** Implied travel speed in km/h, or -1 when the elapsed time is invalid. */
+function travelSpeedKmh_(lat1, lng1, lat2, lng2, seconds) {
+  if (!isFinite(lat1) || !isFinite(lng1) || !isFinite(lat2) || !isFinite(lng2)) return -1;
+  if (!isFinite(seconds) || seconds <= 0) return -1;
+  return haversineM_(lat1, lng1, lat2, lng2) / seconds * 3.6;
+}
+
+/** Compare coordinates at the 6-decimal precision persisted in the sheet. */
+function sameCoords_(lat1, lng1, lat2, lng2) {
+  if (!isFinite(lat1) || !isFinite(lng1) || !isFinite(lat2) || !isFinite(lng2)) return false;
+  return Math.abs(lat1 - lat2) < 0.000001 && Math.abs(lng1 - lng2) < 0.000001;
+}
+
+/**
+ * Enforce the office geofence, GPS accuracy cap, travel-speed guard and
+ * coordinate-reuse guard for a scanned attendance request.
+ *
+ * @param {Object} loc {has, lat, lng, accuracy} from the request.
+ * @param {Object} office Resolved office with lat/lng/radius.
+ * @param {Object} cfg Tenant config.
+ * @param {Object|null} prior Last same-day row for this email with coordinates.
+ * @param {Array} dayRows Every same-day row with coordinates.
+ * @param {string} email Current employee email.
+ * @param {number} nowSec Current time of day in seconds.
+ * @return {Object} {ok:true, distM} or {ok:false, code, message, detail}.
+ */
+function evaluateLocation_(loc, office, cfg, prior, dayRows, email, nowSec) {
+  cfg = cfg || {};
+  var officeLat = office ? coordNum_(office.lat) : null;
+  var officeLng = office ? coordNum_(office.lng) : null;
+  if (officeLat === null || officeLng === null) {
+    return { ok: true, distM: 0 };
+  }
+  if (!loc || !loc.has) {
+    return {
+      ok: false,
+      code: 'NO_LOCATION',
+      message: 'Location is required to record attendance. Enable location access and try again.',
+      detail: 'Location missing at check-in'
+    };
+  }
+  if (!gpsAccuracyOk_(loc.accuracy, cfg.maxAccuracyM)) {
+    var acc = Number(loc.accuracy);
+    return {
+      ok: false,
+      code: 'ACCURACY_LOW',
+      message: 'Your GPS fix is too weak. Move near a window or outdoors and try again.',
+      detail: 'GPS accuracy too low (' + (isFinite(acc) ? Math.round(acc) : 0) + 'm)'
+    };
+  }
+  var dist = haversineM_(loc.lat, loc.lng, officeLat, officeLng);
+  var radius = Number(office.radius || cfg.radiusMeters || 150);
+  if (!isFinite(radius) || radius <= 0) radius = 150;
+  if (dist > radius) {
+    return {
+      ok: false,
+      code: 'OUTSIDE_RANGE',
+      message: 'You are outside the allowed check-in area.',
+      detail: 'Outside office radius (' + Math.round(dist) + 'm > ' + Math.round(radius) + 'm)'
+    };
+  }
+  var maxMoveKmh = Number(cfg.maxMoveKmh);
+  if (!isFinite(maxMoveKmh) || maxMoveKmh <= 0) maxMoveKmh = 300;
+  if (prior && prior.lat !== null && prior.lng !== null) {
+    var kmh = travelSpeedKmh_(prior.lat, prior.lng, loc.lat, loc.lng, Number(nowSec) - Number(prior.sec));
+    if (kmh > maxMoveKmh) {
+      return {
+        ok: false,
+        code: 'IMPLAUSIBLE',
+        message: 'This location is too far from your previous check-in. Try again at the office.',
+        detail: 'Implausible travel speed (' + Math.round(kmh) + ' km/h)'
+      };
+    }
+  }
+  var coordReuseBlock = cfg.coordReuseBlock == null ? true : !!cfg.coordReuseBlock;
+  if (coordReuseBlock) {
+    for (var i = 0; i < dayRows.length; i++) {
+      var r = dayRows[i];
+      if (String(r.email || '').toLowerCase() === String(email || '').toLowerCase()) continue;
+      if (sameCoords_(r.lat, r.lng, loc.lat, loc.lng)) {
+        return {
+          ok: false,
+          code: 'SPOOF_REUSE',
+          message: 'This location is already in use by another person. Try again at the office.',
+          detail: 'Coordinates reused by ' + r.email
+        };
+      }
+    }
+  }
+  return { ok: true, distM: Math.round(dist) };
 }
 
 /* ================= Attendance ================= */
@@ -768,10 +897,24 @@ function recordAttendanceLocked_(payload, cfg, now, tz, ss) {
   var timeStr = Utilities.formatDate(now, tz, 'HH:mm:ss');
 
   var todayRows = [];
+  var dayRows = [];
   for (var i = data.length - 1; i > 0; i--) {
     var row = data[i];
-    if (row[3] && String(row[3]).toLowerCase() === email && cellDateStr_(row[0], tz) === dateStr) {
-      todayRows.push({ action: String(row[4]), sec: timeToSec_(cellTimeStr_(row[1], tz)), office: String(row[10] || '') });
+    if (cellDateStr_(row[0], tz) !== dateStr) continue;
+    var rowEmail = String(row[3] || '').trim().toLowerCase();
+    var rowLat = coordNum_(row[6]);
+    var rowLng = coordNum_(row[7]);
+    if (rowEmail && rowLat !== null && rowLng !== null) {
+      dayRows.push({ email: rowEmail, lat: rowLat, lng: rowLng });
+    }
+    if (rowEmail === email) {
+      todayRows.push({
+        action: String(row[4]),
+        sec: timeToSec_(cellTimeStr_(row[1], tz)),
+        office: String(row[10] || ''),
+        lat: rowLat,
+        lng: rowLng
+      });
     }
   }
 
@@ -862,15 +1005,35 @@ function recordAttendanceLocked_(payload, cfg, now, tz, ss) {
     return error_('Office is very busy right now. Try again in a few minutes.');
   }
 
-  /* Location (GPS) sent by the mobile app at check-in, best effort: it never
-     blocks the request. Distance is computed against the resolved office when
-     that office has coordinates configured. */
-  var hasCoords = isFinite(Number(payload.lat)) && isFinite(Number(payload.lng));
-  var latStr = hasCoords ? Number(payload.lat).toFixed(6) : '';
-  var lngStr = hasCoords ? Number(payload.lng).toFixed(6) : '';
+  /* Location (GPS) is enforced server-side for QR scans. Button-driven breaks
+     have no scan and reuse the last office, so they skip the geofence. */
+  var locLat = coordNum_(payload.lat);
+  var locLng = coordNum_(payload.lng);
+  var hasCoords = locLat !== null && locLng !== null;
+  var latStr = hasCoords ? locLat.toFixed(6) : '';
+  var lngStr = hasCoords ? locLng.toFixed(6) : '';
   var distM = 0;
-  if (hasCoords && isFinite(Number(office.lat)) && isFinite(Number(office.lng))) {
-    distM = Math.round(haversineM_(Number(payload.lat), Number(payload.lng), Number(office.lat), Number(office.lng)));
+  var isScan = mode !== 'break' && mode !== 'resume';
+  if (isScan) {
+    var priorLoc = null;
+    for (var p = 0; p < todayRows.length; p++) {
+      var priorRow = todayRows[p];
+      if (priorRow.lat !== null && priorRow.lng !== null && priorRow.sec >= 0 && priorRow.sec < nowSec) {
+        priorLoc = priorRow;
+        break;
+      }
+    }
+    var locResult = evaluateLocation_(
+      { has: hasCoords, lat: locLat, lng: locLng, accuracy: Number(payload.accuracy) },
+      office, cfg, priorLoc, dayRows, email, nowSec
+    );
+    if (!locResult.ok) {
+      logAudit_(ss, email, locResult.detail, locResult.code, now, tz);
+      return { ok: false, code: locResult.code, message: locResult.message };
+    }
+    distM = locResult.distM;
+  } else if (hasCoords && isFinite(Number(office.lat)) && isFinite(Number(office.lng))) {
+    distM = Math.round(haversineM_(locLat, locLng, Number(office.lat), Number(office.lng)));
   }
 
   att.appendRow([dateStr, timeStr, safeCell_(name), email, action, status, latStr, lngStr, distM, qr, office.name, selfieFileId]);
@@ -3210,7 +3373,9 @@ function writeBudget_(key, limit, windowMs) {
   }
   if (now - Number(w.t) > windowMs) w = { t: now, c: 0 };
   w.c++;
-  var ttl = Math.min(300, Math.ceil(windowMs / 1000));
+  /* CacheService supports up to 6 hours; keep the entry at least as long as
+     the window so an hourly budget is not reset every five minutes. */
+  var ttl = Math.min(21600, Math.ceil(windowMs / 1000));
   cache.put(key, JSON.stringify(w), ttl);
   return w.c <= limit;
 }

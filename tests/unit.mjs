@@ -97,6 +97,60 @@ check('safeCell_ strips control characters', safeCell_('a\u0000b\u0007c') === 'a
 check('safeCell_ caps length at 200', safeCell_('x'.repeat(500)).length === 200);
 check('safeCell_ handles null', safeCell_(null) === '');
 
+/* ---------- server-side geofence / anti-spoof policy ---------- */
+const locationPolicy = new Function(
+  extract('coordNum_') + ';' +
+  extract('gpsAccuracyOk_') + ';' +
+  extract('travelSpeedKmh_') + ';' +
+  extract('sameCoords_') + ';' +
+  extract('haversineM_') + ';' +
+  extract('evaluateLocation_') + ';' +
+  'return { coordNum_, gpsAccuracyOk_, travelSpeedKmh_, sameCoords_, evaluateLocation_ };'
+)();
+const { coordNum_, gpsAccuracyOk_, travelSpeedKmh_, sameCoords_, evaluateLocation_ } = locationPolicy;
+
+check('coordNum_ treats blank as missing and 0 as valid',
+  coordNum_('') === null && coordNum_(null) === null && coordNum_(0) === 0 && coordNum_('5.5') === 5.5);
+check('gpsAccuracyOk_ enforces the accuracy cap',
+  gpsAccuracyOk_(50, 200) && !gpsAccuracyOk_(250, 200) && !gpsAccuracyOk_(0, 200) && gpsAccuracyOk_(50, 0));
+check('travelSpeedKmh_ computes plausible speed',
+  Math.abs(travelSpeedKmh_(0, 0, 0.001, 0, 60) - 6.6717) < 0.1 && travelSpeedKmh_(0, 0, 0, 0, 0) === -1);
+check('sameCoords_ compares at 6-decimal precision',
+  sameCoords_(5.6037168, -0.1869644, 5.6037168, -0.1869644) &&
+  !sameCoords_(5.6037168, -0.1869644, 5.6037188, -0.1869644));
+
+const office = { lat: 5.6037168, lng: -0.1869644, radius: 150 };
+const geoCfg = { radiusMeters: 150, maxAccuracyM: 200, maxMoveKmh: 300, coordReuseBlock: true };
+const fix = (lat, lng, accuracy) => ({ has: true, lat, lng, accuracy });
+const atOffice = fix(5.6037168, -0.1869644, 20);
+const verdict = (loc, prior = null, rows = []) => evaluateLocation_(loc, office, geoCfg, prior, rows, 'a@x.z', 100);
+
+check('evaluateLocation_ accepts a fix inside the radius', verdict(atOffice).ok && verdict(atOffice).distM === 0);
+check('evaluateLocation_ rejects missing location', verdict({ has: false }).code === 'NO_LOCATION');
+check('evaluateLocation_ rejects weak GPS accuracy', verdict(fix(5.6037168, -0.1869644, 250)).code === 'ACCURACY_LOW');
+check('evaluateLocation_ rejects outside radius', verdict(fix(5.6057168, -0.1869644, 20)).code === 'OUTSIDE_RANGE');
+check('evaluateLocation_ rejects implausible travel speed',
+  verdict(fix(5.6037168, -0.1869644, 20), { lat: 5.7037168, lng: -0.1869644, sec: 40 }, []).code === 'IMPLAUSIBLE');
+check('evaluateLocation_ rejects coordinates reused by another person',
+  verdict(atOffice, null, [{ email: 'b@x.z', lat: 5.6037168, lng: -0.1869644 }]).code === 'SPOOF_REUSE');
+check('evaluateLocation_ skips offices without coordinates',
+  evaluateLocation_(atOffice, { lat: NaN, lng: NaN }, geoCfg, null, [], 'a@x.z', 100).ok);
+check('Attendance calls the location policy before writing',
+  /var locResult = evaluateLocation_[\s\S]*?if \(!locResult\.ok\)[\s\S]*?att\.appendRow/.test(gs));
+check('Location policy has default Config values',
+  gs.includes("appendRow(['maxAccuracyM', '200'])") &&
+  gs.includes("appendRow(['maxMoveKmh', '300'])") &&
+  gs.includes("appendRow(['coordReuseBlock', 'true'])"));
+
+/* ---------- request hardening (Code.gs) ---------- */
+check('Unexpected server errors are not returned to clients',
+  !gs.includes("'Server error: ' + err") && gs.includes("error_('Something went wrong. Please try again.')"));
+check('Tenant provisioning is rate limited per email and capped',
+  gs.includes("writeBudget_('provq:email:' + adminEmail") &&
+  gs.includes('masterCfg.maxTenants') &&
+  /Object\.keys\(allTenants_\(\)\)\.length >= maxTenants/.test(gs));
+check('Write budgets keep their entry for the full window', gs.includes('Math.min(21600, Math.ceil(windowMs / 1000))'));
+
 /* ---------- concurrency lock + backups (Code.gs) ---------- */
 const backupExpired_ = new Function(extract('backupExpired_') + '; return backupExpired_;')();
 const nowMs = new Date('2026-10-23T12:00:00Z');

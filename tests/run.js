@@ -49,8 +49,24 @@ function startServer() {
   return child;
 }
 
+/* Chrome can transiently reject Target.createTarget right after a previous
+   page closes ("Session with given id not found"). Retrying keeps the suite
+   deterministic instead of failing the whole run. */
+async function newPage(browser, attempts = 3) {
+  let lastErr = null;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await browser.newPage();
+    } catch (err) {
+      lastErr = err;
+      await sleep(300 * (i + 1));
+    }
+  }
+  throw lastErr;
+}
+
 async function withPage(browser, label, fn) {
-  const page = await browser.newPage();
+  const page = await newPage(browser);
   const pageErrors = [];
   const consoleErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
@@ -262,7 +278,7 @@ async function run(browser) {
 
   // 10. Service worker: registered, controls the page, and cold-starts offline
   {
-    const page = await browser.newPage();
+    const page = await newPage(browser);
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
     await page.goto(BASE + '#/', { waitUntil: 'networkidle2' });

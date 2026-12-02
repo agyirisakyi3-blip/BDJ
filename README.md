@@ -41,7 +41,7 @@ The interface includes an English/French selector on the public, employee, and a
 | File | Purpose |
 | --- | --- |
 | `frontend/` | Vite-powered React application |
-| `frontend/src/config.js` | Your Apps Script web app URL (edit me) |
+| `frontend/src/config.js` | Frontend constants; API URL comes from `VITE_API_URL` |
 | `frontend/public/manifest.webmanifest` | PWA metadata |
 | `frontend/public/sw.js` | Service worker (offline app shell + install support) |
 | `frontend/scripts/build-sw.mjs` | Post-build: injects the hashed asset list + cache version into the service worker |
@@ -61,7 +61,7 @@ The interface includes an English/French selector on the public, employee, and a
    - `appName` - shown in the app
    - `officeName` - shown as the school/campus location (default `Mon ecole`)
    - `officeLat` / `officeLng` - your school coordinates. Get them by right-clicking your school on Google Maps.
-   - `radiusMeters` - allowed distance from that point (e.g. `150`)
+   - `radiusMeters` - allowed distance from that point (default `150`)
    - `qrSecret` - the token the school QR must contain. Generate a random string; it is the gate, keep it private.
    - `adminPin` - PIN for the admin view.
    - `adminEmail` - where the daily digest is sent (leave empty to disable).
@@ -73,7 +73,7 @@ The interface includes an English/French selector on the public, employee, and a
    - `pinLockoutMs` - admin PIN lockout duration (default `900000` = 15 min).
    - `writeQuotaPerEmail` - max attendance writes per email per hour (default `60`, protects against scripted flooding).
    - `writeQuotaTenant` - max attendance writes per tenant per hour (default `600`).
-   - `coordReuseBlock` - reject a check-in whose exact coordinates were already reported by a different person that day (`true`/`false`).
+   - `coordReuseBlock` - reject a check-in whose exact coordinates were already reported by a different person that day (default `true`).
    - `maxAccuracyM` - maximum allowed GPS fix error in metres (default `200`, blocks weak/spoofed fixes).
    - `maxMoveKmh` - maximum implied travel speed between your check-ins (default `300` km/h).
    - `retentionDays` - how many days of Attendance rows to keep (default `0` = keep everything; >0 enables purging).
@@ -126,12 +126,15 @@ Instead of `qrSecret`, you can define any number of offices on the **Offices** s
 
 ### 3. Point the app at it
 
-Open `frontend/src/config.js` and replace `YOUR_SCRIPT_ID` in `API_URL` with your deployed script id, e.g.:
+Set `VITE_API_URL` to your deployed script URL (it ends in `/exec`), either in `frontend/.env.local`
+for local builds or as a production environment variable on your host, e.g.:
 
-```js
-API_URL: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxx/exec'
+```sh
+VITE_API_URL=https://script.google.com/macros/s/AKfycbxxxxxxxxxxx/exec
 ```
 
+The app shows a configuration banner and refuses API calls until this value is present. The
+production deploy workflow also fails when Vercel's environment is missing it.
 ### 4. Print the school QR
 
 1. Open the React app and sign in as an administrator.
@@ -142,8 +145,8 @@ API_URL: 'https://script.google.com/macros/s/AKfycbxxxxxxxxxxx/exec'
 
 Camera and geolocation **require HTTPS**. Any static host works:
 
-- **Vercel** - this repo already includes `vercel.json`: import the repo, set `API_URL` in
-  `frontend/src/config.js`, and deploy. Pushes to the production branch rebuild `frontend/dist`.
+- **Vercel** - this repo already includes `vercel.json`: import the repo, set the `VITE_API_URL`
+  production environment variable, and deploy. Pushes to the production branch rebuild `frontend/dist`.
 - **Netlify / GitHub Pages / any static host** - run `npm run build` and serve the contents of
   `frontend/dist`; rewrite unknown routes to `index.html`.
 - Test the production build locally with `npm run build && npm --prefix frontend run preview`
@@ -158,8 +161,10 @@ spreadsheet for that organization and emails the administrator setup credentials
 organization code with staff; it is required on employee and administrator sign-in. Each tenant
 keeps its own roster, attendance records, settings, and QR codes.
 
-Tenant creation is limited to 10 organizations per hour. This Apps Script/Sheets implementation
-is intended for small teams and has not been load-tested for large multi-organization deployments.
+Tenant creation is limited to 10 organizations per hour, one per administrator email per hour, and
+a deployment-wide `maxTenants` cap (default 100, stored in the master Config sheet). This
+Apps Script/Sheets implementation is intended for small teams and has not been load-tested for
+large multi-organization deployments.
 
 ## Security & privacy
 
@@ -230,10 +235,11 @@ is intended for small teams and has not been load-tested for large multi-organiz
 
 1. Employee opens the app, sets name + email once (stored on their device).
 2. They tap **Scan QR**, the phone camera reads the school QR.
-3. The app gets a high-accuracy GPS fix and computes distance to the school coordinates.
-4. Outside the radius -> check-in is blocked. Inside -> the request is sent to Apps Script.
-5. Apps Script validates the QR token again, re-computes the distance server-side, then toggles
-   Check-in / Check-out for that person's email for today and appends a row to the Attendance sheet.
+3. The app gets a high-accuracy GPS fix and sends it with the attendance request.
+4. Apps Script validates the QR token and enforces the office radius, accuracy cap, travel-speed
+   guard and coordinate-reuse guard before writing anything.
+5. The server then toggles Check-in / Check-out for that person's email for today and appends a
+   row to the Attendance sheet.
 6. **My history** (home screen) shows the teacher their own attendance for the current month.
 7. **Admin** (PIN + emailed one-time code) shows live status plus a per-person hours-worked
    report for any date range, with total hours, days present, late arrivals and missing
