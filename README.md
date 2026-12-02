@@ -34,7 +34,8 @@ The interface includes an English/French selector on the public, employee, and a
   in shortly after their shift start, or is still checked in after hours (toggle in Profile).
 - **Monthly summary card** - days present, total hours, break time, late count for the current
   month, right on the home screen.
-- **CI** - GitHub Actions runs the unit tests plus the full Puppeteer E2E suite on every push/PR.
+- **CI** - GitHub Actions runs lint, build, audits, unit tests and the full Puppeteer E2E suite
+  on Node 22 for every push/PR. Production deploys run only after CI succeeds.
 
 ## Files
 
